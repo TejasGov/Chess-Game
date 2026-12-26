@@ -6,11 +6,29 @@ const gameOverModal = document.getElementById('gameOverModal');
 const winnerMessage = document.getElementById('winnerMessage');
 const playAgainBtn = document.getElementById('playAgainBtn');
 
-let isDarkMode = false;
+const moveLog = document.getElementById('move-log');
+const moveCount = document.getElementById('move-count');
+const turnPiece = document.getElementById('turn-piece');
+const capturedLists = {
+    white: document.getElementById('white-captures'),
+    black: document.getElementById('black-captures')
+};
+const playerInputs = {
+    white: document.getElementById('white-name'),
+    black: document.getElementById('black-name')
+};
+
+let isDarkMode = localStorage.getItem('chess-theme') === 'dark';
+function updateTheme() {
+    body.classList.toggle('dark-mode', isDarkMode);
+    themeToggleBtn.setAttribute('aria-pressed', String(isDarkMode));
+    themeToggleBtn.setAttribute('aria-label', isDarkMode ? 'Switch to light mode' : 'Switch to dark mode');
+}
+updateTheme();
 themeToggleBtn.addEventListener('click', () => {
     isDarkMode = !isDarkMode;
-    body.classList.toggle('dark-mode', isDarkMode);
-    themeToggleBtn.textContent = isDarkMode ? 'Toggle Light Mode' : 'Toggle Dark Mode';
+    localStorage.setItem('chess-theme', isDarkMode ? 'dark' : 'light');
+    updateTheme();
 });
 
 const initialBoard = [
@@ -28,6 +46,8 @@ let boardState = JSON.parse(JSON.stringify(initialBoard));
 let selectedSquare = null;
 let currentPlayer = 'white';
 let gameOver = false;
+let moveHistory = [];
+let capturedPieces = { white: [], black: [] };
 
 let hasMoved = {
     'whiteKing': false, 'whiteRookA': false, 'whiteRookH': false,
@@ -35,8 +55,10 @@ let hasMoved = {
 };
 
 const pieceSymbols = {
-    'r': '♜', 'n': '♞', 'b': '♝', 'q': '♛', 'k': '♚', 'p': '♟',
-    'R': '♖', 'N': '♘', 'B': '♗', 'Q': '♕', 'K': '♔', 'P': '♙'
+    r: '♜', n: '♞', b: '♝', q: '♛', k: '♚', p: '♟'
+};
+const pieceNames = {
+    r: 'rook', n: 'knight', b: 'bishop', q: 'queen', k: 'king', p: 'pawn'
 };
 
 function isWhite(piece) {
@@ -53,49 +75,102 @@ function getPieceColor(piece) {
     return null;
 }
 
+function squareName(row, col) {
+    return String.fromCharCode(97 + col) + (8 - row);
+}
+
+function createPieceElement(piece) {
+    const element = document.createElement('span');
+    element.classList.add('piece', isWhite(piece) ? 'white-piece' : 'black-piece');
+    element.textContent = pieceSymbols[piece.toLowerCase()];
+    element.setAttribute('aria-hidden', 'true');
+    return element;
+}
+
 function renderBoard() {
-    boardElement.innerHTML = '';
-    const files = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
-    const ranks = ['8', '7', '6', '5', '4', '3', '2', '1'];
-    
-    for (let row = 0; row < 9; row++) {
-        for (let col = 0; col < 9; col++) {
-            if (row === 8 && col === 8) continue;
-            
-            if (row === 8) {
-                const coord = document.createElement('div');
-                coord.classList.add('coords', 'file-coords');
-                coord.textContent = files[col];
-                boardElement.appendChild(coord);
-            } else if (col === 8) {
-                const coord = document.createElement('div');
-                coord.classList.add('coords', 'rank-coords');
-                coord.textContent = ranks[row];
-                boardElement.appendChild(coord);
-            } else {
-                const square = document.createElement('div');
-                square.classList.add('square', (row + col) % 2 === 0 ? 'light' : 'dark');
-                square.dataset.row = row;
-                square.dataset.col = col;
-                
-                const pieceCode = boardState[row][col];
-                if (pieceCode) {
-                    const pieceElement = document.createElement('span');
-                    pieceElement.classList.add('piece');
-                    pieceElement.classList.add(isWhite(pieceCode) ? 'white-piece' : 'black-piece');
-                    pieceElement.textContent = pieceSymbols[pieceCode];
-                    square.appendChild(pieceElement);
-                }
-                
-                square.addEventListener('click', handleSquareClick);
-                boardElement.appendChild(square);
-            }
+    boardElement.replaceChildren();
+    for (let row = 0; row < 8; row++) {
+        for (let col = 0; col < 8; col++) {
+            const square = document.createElement('button');
+            square.type = 'button';
+            square.classList.add('square', (row + col) % 2 === 0 ? 'light' : 'dark');
+            square.dataset.row = row;
+            square.dataset.col = col;
+            const piece = boardState[row][col];
+            const description = piece ? getPieceColor(piece) + ' ' + pieceNames[piece.toLowerCase()] : 'empty';
+            square.setAttribute('aria-label', squareName(row, col) + ', ' + description);
+            if (piece) square.appendChild(createPieceElement(piece));
+            square.addEventListener('click', handleSquareClick);
+            boardElement.appendChild(square);
         }
     }
 }
 
+function colorName(color) {
+    return color === 'white' ? 'White' : 'Black';
+}
+
 function updateMessage(message) {
-    messageElement.textContent = message;
+    messageElement.textContent = message || colorName(currentPlayer) + ' to move';
+    turnPiece.classList.toggle('white-avatar', currentPlayer === 'white');
+    turnPiece.classList.toggle('black-avatar', currentPlayer === 'black');
+    document.querySelectorAll('[data-player]').forEach(player => {
+        player.classList.toggle('active-player', !gameOver && player.dataset.player === currentPlayer);
+    });
+}
+
+function renderLogs() {
+    for (const color of ['white', 'black']) {
+        const list = capturedLists[color];
+        list.replaceChildren();
+        if (!capturedPieces[color].length) {
+            list.textContent = '—';
+        }
+        for (const piece of capturedPieces[color]) {
+            const item = createPieceElement(piece);
+            item.removeAttribute('aria-hidden');
+            item.setAttribute('role', 'img');
+            item.setAttribute('aria-label', getPieceColor(piece) + ' ' + pieceNames[piece.toLowerCase()]);
+            item.title = getPieceColor(piece) + ' ' + pieceNames[piece.toLowerCase()];
+            list.appendChild(item);
+        }
+    }
+
+    moveLog.replaceChildren();
+    if (!moveHistory.length) {
+        const empty = document.createElement('p');
+        empty.className = 'empty-log';
+        empty.textContent = 'No moves yet';
+        moveLog.appendChild(empty);
+    }
+    for (let index = 0; index < moveHistory.length; index += 2) {
+        const row = document.createElement('div');
+        row.className = 'move-row';
+        for (const text of [String(index / 2 + 1) + '.', moveHistory[index], moveHistory[index + 1] || '—']) {
+            const cell = document.createElement('span');
+            cell.textContent = text;
+            row.appendChild(cell);
+        }
+        moveLog.appendChild(row);
+    }
+    moveCount.textContent = moveHistory.length + (moveHistory.length === 1 ? ' move' : ' moves');
+    moveLog.scrollTop = moveLog.scrollHeight;
+}
+
+function finishMove(notation, captured) {
+    if (captured) capturedPieces[currentPlayer].push(captured);
+    const mover = currentPlayer;
+    currentPlayer = currentPlayer === 'white' ? 'black' : 'white';
+    const inCheck = isKingInCheck(currentPlayer);
+    const checkmate = inCheck && !hasLegalMoves(currentPlayer);
+    moveHistory.push(notation + (checkmate ? '#' : inCheck ? '+' : ''));
+    renderLogs();
+    if (checkmate) {
+        endGame(mover);
+        updateMessage(colorName(currentPlayer) + ' is in checkmate');
+    } else {
+        updateMessage(inCheck ? colorName(currentPlayer) + ' is in check' : undefined);
+    }
 }
 
 function isPathClear(fromRow, fromCol, toRow, toCol, board = boardState) {
@@ -192,7 +267,10 @@ function isSquareAttacked(row, col, attackerColor, board = boardState) {
         for (let c = 0; c < 8; c++) {
             const piece = board[r][c];
             if (piece && getPieceColor(piece) === attackerColor) {
-                if (isValidMove(r, c, row, col, board)) {
+                if (piece.toLowerCase() === 'p') {
+                    const direction = attackerColor === 'white' ? -1 : 1;
+                    if (row === r + direction && Math.abs(col - c) === 1) return true;
+                } else if (isValidMove(r, c, row, col, board)) {
                     return true;
                 }
             }
@@ -201,18 +279,22 @@ function isSquareAttacked(row, col, attackerColor, board = boardState) {
     return false;
 }
 
-function isKingInCheck(color) {
-    const kingPos = findKing(color);
+function isKingInCheck(color, board = boardState) {
+    const kingPos = findKing(color, board);
     if (!kingPos) return false;
     const opponentColor = color === 'white' ? 'black' : 'white';
-    return isSquareAttacked(kingPos.row, kingPos.col, opponentColor);
+    return isSquareAttacked(kingPos.row, kingPos.col, opponentColor, board);
 }
 
 function isCastlingLegal(fromRow, fromCol, toRow, toCol) {
     const color = currentPlayer;
     const kingHasMoved = color === 'white' ? hasMoved.whiteKing : hasMoved.blackKing;
     
-    if (isKingInCheck(color) || kingHasMoved) {
+    const homeRow = color === 'white' ? 7 : 0;
+    const rook = color === 'white' ? 'R' : 'r';
+    if (fromRow !== homeRow || toRow !== homeRow || fromCol !== 4 ||
+        boardState[homeRow][toCol === 6 ? 7 : 0] !== rook ||
+        isKingInCheck(color) || kingHasMoved) {
         return false;
     }
     
@@ -266,7 +348,7 @@ function getMovesForPiece(row, col) {
 
     for (let r = 0; r < 8; r++) {
         for (let c = 0; c < 8; c++) {
-            if (isValidMove(row, col, r, c)) {
+            if (boardState[r][c].toLowerCase() !== 'k' && isValidMove(row, col, r, c)) {
                 const tempBoard = JSON.parse(JSON.stringify(boardState));
                 tempBoard[r][c] = tempBoard[row][col];
                 tempBoard[row][col] = '';
@@ -292,7 +374,7 @@ function getMovesForPiece(row, col) {
 
 function highlightValidMoves(moves) {
     const allSquares = document.querySelectorAll('.square');
-    allSquares.forEach(square => square.classList.remove('selected', 'valid-move', 'valid-capture', 'castling-move'));
+    allSquares.forEach(square => square.classList.remove('valid-move', 'valid-capture', 'castling-move'));
     
     moves.forEach(move => {
         const targetSquare = document.querySelector(`[data-row='${move.row}'][data-col='${move.col}']`);
@@ -338,9 +420,10 @@ function handleCastling(fromRow, fromCol, toCol) {
 
 function endGame(winnerColor) {
     gameOver = true;
-    const winnerName = winnerColor.charAt(0).toUpperCase() + winnerColor.slice(1);
+    const winnerName = playerInputs[winnerColor].value.trim() || colorName(winnerColor);
     winnerMessage.textContent = `${winnerName} wins!`;
-    gameOverModal.style.display = 'flex';
+    gameOverModal.style.display = 'grid';
+    playAgainBtn.focus();
     
     for (let i = 0; i < 100; i++) {
         const confetti = document.createElement('div');
@@ -352,7 +435,7 @@ function endGame(winnerColor) {
     }
 }
 
-playAgainBtn.addEventListener('click', () => {
+function resetGame() {
     gameOverModal.style.display = 'none';
     boardState = JSON.parse(JSON.stringify(initialBoard));
     selectedSquare = null;
@@ -363,99 +446,66 @@ playAgainBtn.addEventListener('click', () => {
         'blackKing': false, 'blackRookA': false, 'blackRookH': false
     };
     document.querySelectorAll('.confetti').forEach(c => c.remove());
-    updateMessage("White's Turn");
+    capturedPieces = { white: [], black: [] };
+    moveHistory = [];
+    updateMessage();
     renderBoard();
-});
+    renderLogs();
+}
+playAgainBtn.addEventListener('click', resetGame);
+document.getElementById('new-game-btn').addEventListener('click', resetGame);
 
 function handleSquareClick(event) {
     if (gameOver) return;
 
     const clickedSquare = event.currentTarget;
-    const row = parseInt(clickedSquare.dataset.row);
-    const col = parseInt(clickedSquare.dataset.col);
+    const row = Number(clickedSquare.dataset.row);
+    const col = Number(clickedSquare.dataset.col);
     const piece = boardState[row][col];
-    
-    if (selectedSquare) {
-        const fromRow = parseInt(selectedSquare.dataset.row);
-        const fromCol = parseInt(selectedSquare.dataset.col);
-        
-        if (piece && getPieceColor(piece) === currentPlayer) {
-            selectedSquare.classList.remove('selected');
-            selectedSquare = clickedSquare;
-            selectedSquare.classList.add('selected');
-            const validMoves = getMovesForPiece(row, col);
-            highlightValidMoves(validMoves);
-            return;
-        }
 
-        if (boardState[fromRow][fromCol].toLowerCase() === 'k' && Math.abs(fromCol - col) === 2) {
-            if (isCastlingLegal(fromRow, fromCol, row, col)) {
-                handleCastling(fromRow, fromCol, col);
-                currentPlayer = currentPlayer === 'white' ? 'black' : 'white';
-                updateMessage(`${currentPlayer.charAt(0).toUpperCase() + currentPlayer.slice(1)}'s Turn`);
-            } else {
-                updateMessage('Invalid castling move!');
-            }
-        } else if (isValidMove(fromRow, fromCol, row, col)) {
-            if (boardState[row][col].toLowerCase() === 'k') {
-                 endGame(currentPlayer);
-                 return;
-            }
-            
-            const tempBoard = JSON.parse(JSON.stringify(boardState));
-            tempBoard[row][col] = tempBoard[fromRow][fromCol];
-            tempBoard[fromRow][fromCol] = '';
-
-            if(isKingInCheck(currentPlayer, tempBoard)) {
-                updateMessage('Invalid move! Your king would be in check.');
-                selectedSquare.classList.remove('selected');
-                selectedSquare = null;
-                highlightValidMoves([]);
-                renderBoard();
-                return;
-            }
-
-            if (boardState[fromRow][fromCol].toLowerCase() === 'k') {
-                if (currentPlayer === 'white') hasMoved.whiteKing = true;
-                else hasMoved.blackKing = true;
-            } else if (boardState[fromRow][fromCol].toLowerCase() === 'r') {
-                if (fromCol === 0) {
-                    if (currentPlayer === 'white') hasMoved.whiteRookA = true;
-                    else hasMoved.blackRookA = true;
-                } else if (fromCol === 7) {
-                    if (currentPlayer === 'white') hasMoved.whiteRookH = true;
-                    else hasMoved.blackRookH = true;
-                }
-            }
-
-            boardState[row][col] = boardState[fromRow][fromCol];
-            boardState[fromRow][fromCol] = '';
-            currentPlayer = currentPlayer === 'white' ? 'black' : 'white';
-
-            if (isKingInCheck(currentPlayer)) {
-                if (!hasLegalMoves(currentPlayer)) {
-                    updateMessage(`${currentPlayer.charAt(0).toUpperCase() + currentPlayer.slice(1)} is in Checkmate! Game Over.`);
-                    endGame(currentPlayer === 'white' ? 'black' : 'white');
-                } else {
-                    updateMessage(`${currentPlayer.charAt(0).toUpperCase() + currentPlayer.slice(1)} is in Check!`);
-                }
-            } else {
-                updateMessage(`${currentPlayer.charAt(0).toUpperCase() + currentPlayer.slice(1)}'s Turn`);
-            }
-        } else {
-            updateMessage('Invalid move! Try again.');
-        }
-        
-        selectedSquare = null;
-        highlightValidMoves([]);
-        renderBoard();
-        
-    } else if (piece && getPieceColor(piece) === currentPlayer) {
+    if (piece && getPieceColor(piece) === currentPlayer) {
+        if (selectedSquare) selectedSquare.classList.remove('selected');
         selectedSquare = clickedSquare;
         selectedSquare.classList.add('selected');
-        const validMoves = getMovesForPiece(row, col);
-        highlightValidMoves(validMoves);
+        highlightValidMoves(getMovesForPiece(row, col));
+        return;
     }
+
+    if (!selectedSquare) return;
+    const fromRow = Number(selectedSquare.dataset.row);
+    const fromCol = Number(selectedSquare.dataset.col);
+    const movingPiece = boardState[fromRow][fromCol];
+    const move = getMovesForPiece(fromRow, fromCol).find(candidate => candidate.row === row && candidate.col === col);
+
+    if (!move) {
+        selectedSquare.classList.remove('selected');
+        selectedSquare = null;
+        highlightValidMoves([]);
+        updateMessage('Invalid move. Try again.');
+        return;
+    }
+
+    if (move.isCastling) {
+        handleCastling(fromRow, fromCol, col);
+        finishMove(col === 6 ? 'O-O' : 'O-O-O', '');
+    } else {
+        if (movingPiece.toLowerCase() === 'k') {
+            hasMoved[currentPlayer + 'King'] = true;
+        } else if (movingPiece.toLowerCase() === 'r' && fromRow === (currentPlayer === 'white' ? 7 : 0)) {
+            if (fromCol === 0) hasMoved[currentPlayer + 'RookA'] = true;
+            if (fromCol === 7) hasMoved[currentPlayer + 'RookH'] = true;
+        }
+        boardState[row][col] = movingPiece;
+        boardState[fromRow][fromCol] = '';
+        const prefix = movingPiece.toLowerCase() === 'p' ? '' : movingPiece.toUpperCase();
+        const notation = prefix + squareName(fromRow, fromCol) + (piece ? '×' : '–') + squareName(row, col);
+        finishMove(notation, piece);
+    }
+
+    selectedSquare = null;
+    renderBoard();
 }
 
 renderBoard();
+renderLogs();
+updateMessage();
