@@ -3,67 +3,189 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Chess | Local game</title>
+    <title>Chess</title>
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="learning.css">
+    <link rel="icon" href="pieces/wn.svg">
+    <script defer src="vendor/chess/chess.js"></script>
+    <script defer src="engine.js"></script>
+    <script defer src="script.js"></script>
+    <script defer src="lessons.js"></script>
+    <script defer src="advanced.js"></script>
+    <script defer src="learning.js"></script>
+    <script defer src="vendor/three/three.min.js"></script>
+    <script defer src="cinematic.js"></script>
 </head>
 <body>
-    <header class="app-header">
-        <div class="header-inner">
-            <a class="brand" href="./" aria-label="Chess home"><span aria-hidden="true">♞</span> CHESS</a>
-            <h1>Local game</h1>
-            <button id="theme-toggle-btn" class="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false">
-                <span class="sun-icon" aria-hidden="true">☀</span><span class="moon-icon" aria-hidden="true">☾</span>
-            </button>
+    <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+        <symbol id="users" viewBox="0 0 24 24">
+            <circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v1M16 5a3.3 3.3 0 0 1 0 6.4M18 14.5c2.7.6 4 2.4 4 5"/>
+        </symbol>
+        <symbol id="monitor" viewBox="0 0 24 24">
+            <rect x="2" y="3.5" width="20" height="13.5" rx="2"/><path d="M12 17v4m-4 0h8"/>
+        </symbol>
+        <symbol id="sliders" viewBox="0 0 24 24">
+            <path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/>
+        </symbol>
+        <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+        <symbol id="undo" viewBox="0 0 24 24"><path d="M9 4 3 10l6 6M4 10h10a7 7 0 0 1 7 7v2"/></symbol>
+        <symbol id="flip" viewBox="0 0 24 24"><path d="M3 8h17l-4-4M21 16H4l4 4"/></symbol>
+        <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+        <symbol id="restart" viewBox="0 0 24 24"><path d="M3 4v6h6M3.5 9A9 9 0 1 1 4 16"/></symbol>
+        <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+        <symbol id="moon" viewBox="0 0 24 24"><path d="M21 14A9 9 0 0 1 10 3a9.1 9.1 0 1 0 11 11Z"/></symbol>
+    </svg>
+    <main id="menu">
+        <canvas id="cinematic" aria-hidden="true"></canvas>
+        <div class="menu-content">
+            <section id="home" aria-label="Main menu">
+                <div class="ornament" aria-hidden="true">
+                    <svg viewBox="0 0 48 36"><path d="M24 5 14 19 3 10l5 16h32l5-16-11 9Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 30h30v2H9z"/><circle cx="24" cy="4" r="2.4"/><circle cx="3" cy="10" r="2"/><circle cx="45" cy="10" r="2"/></svg>
+                </div>
+                <h1>Chess</h1>
+                <div class="menu-actions">
+                    <button id="resume" class="choice" hidden>Resume game<svg class="icon"><use href="#arrow"/></svg></button>
+                    <button id="local" class="choice"><svg class="icon"><use href="#users"/></svg>Play locally<svg class="icon"><use href="#arrow"/></svg></button>
+                    <button id="computer" class="choice"><svg class="icon"><use href="#monitor"/></svg>Play vs computer<svg class="icon"><use href="#arrow"/></svg></button>
+                    <button id="learn" class="choice"><svg class="icon"><use href="#book"/></svg>Learn chess<svg class="icon"><use href="#arrow"/></svg></button>
+                    <button class="plain settings"><svg class="icon"><use href="#sliders"/></svg>Board settings</button>
+                </div>
+            </section>
+            <form id="setup" hidden>
+                <button type="button" class="plain" id="back"><svg class="icon back"><use href="#arrow"/></svg>Back</button>
+                <h2 id="setup-title">Local game</h2>
+                <label><span id="first-label">White</span><input id="first-name" maxlength="24" autocomplete="off" placeholder="Player 1"></label>
+                <label id="second-label">Black<input id="second-name" maxlength="24" autocomplete="off" placeholder="Player 2"></label>
+                <div id="bot-options" hidden>
+                    <fieldset>
+                        <legend>Play as</legend>
+                        <div class="segments">
+                            <label><input type="radio" name="side" value="w" checked>White</label>
+                            <label><input type="radio" name="side" value="b">Black</label>
+                            <label><input type="radio" name="side" value="random">Random</label>
+                        </div>
+                    </fieldset>
+                    <fieldset>
+                        <legend>Difficulty</legend>
+                        <div class="segments">
+                            <label><input type="radio" name="level" value="easy">Easy</label>
+                            <label><input type="radio" name="level" value="normal" checked>Normal</label>
+                        </div>
+                    </fieldset>
+                </div>
+                <button class="choice primary">Start game<svg class="icon"><use href="#arrow"/></svg></button>
+            </form>
         </div>
-    </header>
-
-    <main class="game-layout">
-        <section id="chessboard-container" aria-label="Chess game">
-            <div class="player player-black" data-player="black">
-                <span class="player-avatar black-avatar" aria-hidden="true">♞</span>
-                <div><label for="black-name">Black</label><input id="black-name" aria-label="Black player name" value="Player 2" maxlength="24"></div>
-                <span class="player-indicator" aria-hidden="true"></span>
-            </div>
-
-            <div class="board-frame">
-                <div class="rank-labels" aria-hidden="true"><span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span></div>
-                <div id="chessboard" aria-label="Chessboard"></div>
-                <div class="file-labels" aria-hidden="true"><span>a</span><span>b</span><span>c</span><span>d</span><span>e</span><span>f</span><span>g</span><span>h</span></div>
-            </div>
-
-            <div class="player player-white active-player" data-player="white">
-                <span class="player-avatar white-avatar" aria-hidden="true">♞</span>
-                <div><label for="white-name">White</label><input id="white-name" aria-label="White player name" value="Player 1" maxlength="24"></div>
-                <span class="player-indicator" aria-hidden="true"></span>
-            </div>
-        </section>
-
-        <aside class="game-panel" aria-label="Game details">
-            <div class="turn-status">
-                <span id="turn-piece" class="status-piece white-avatar" aria-hidden="true">♟</span>
-                <div><span class="section-label">Current turn</span><div id="message" role="status" aria-live="polite">White to move</div></div>
-            </div>
-            <section class="panel-section captures-section" aria-labelledby="captures-heading">
-                <h2 id="captures-heading">Captured pieces</h2>
-                <div class="capture-row"><span class="capture-label">White</span><div id="white-captures" class="capture-list" aria-label="Pieces captured by White">—</div></div>
-                <div class="capture-row"><span class="capture-label">Black</span><div id="black-captures" class="capture-list" aria-label="Pieces captured by Black">—</div></div>
-            </section>
-            <section class="panel-section moves-section" aria-labelledby="moves-heading">
-                <div class="section-heading"><h2 id="moves-heading">Moves</h2><span id="move-count">0 moves</span></div>
-                <div class="move-header"><span>#</span><span>White</span><span>Black</span></div>
-                <div id="move-log" class="move-log" role="log" aria-label="Move history"><p class="empty-log">No moves yet</p></div>
-            </section>
-            <button id="new-game-btn" class="primary-button" type="button"><span aria-hidden="true">↻</span> New game</button>
-        </aside>
     </main>
 
-    <div id="gameOverModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="winnerMessage">
-        <div class="modal-content">
-            <span class="winner-icon" aria-hidden="true">♛</span>
-            <h2 id="winnerMessage"></h2>
-            <button id="playAgainBtn" class="primary-button" type="button">Play again</button>
+    <main id="path" hidden>
+        <header>
+            <button class="plain" id="path-menu"><svg class="icon back"><use href="#arrow"/></svg>Menu</button>
+            <h1>Learn chess</h1>
+            <button class="settings icon-button" aria-label="Board settings"><svg class="icon"><use href="#sliders"/></svg></button>
+        </header>
+        <div class="course-layout">
+            <section class="overview">
+                <h2>Learning path</h2>
+                <p id="course-summary"></p>
+                <progress id="course-progress" aria-label="Path progress"></progress>
+                <button id="continue" class="action"></button>
+            </section>
+            <section id="chapters" aria-label="Chapters"></section>
         </div>
-    </div>
-    <script src="script.js"></script>
+    </main>
+    <main id="match" hidden>
+        <header>
+            <button class="plain" id="menu-btn"><svg class="icon back"><use href="#arrow"/></svg>Menu</button>
+            <button class="plain" id="to-path" hidden><svg class="icon back"><use href="#arrow"/></svg>Path</button>
+            <h1 id="mode-title">Local game</h1>
+            <h1 id="lesson-heading" hidden>Learn chess</h1>
+            <div class="tools">
+                <button id="theme-toggle-btn" class="icon-button" aria-label="Switch to dark mode"><svg class="icon"><use href="#moon"/></svg></button>
+                <button class="settings icon-button" aria-label="Board settings"><svg class="icon"><use href="#sliders"/></svg></button>
+            </div>
+        </header>
+        <div class="game-layout">
+            <section class="play-area" aria-label="Chess game">
+                <label class="player" data-color="b"><img src="pieces/bk.svg" alt=""><input aria-label="Black player name" maxlength="24" id="black-name" autocomplete="off"></label>
+                <div id="chessboard" aria-label="Chessboard"></div>
+                <label class="player" data-color="w"><img src="pieces/wk.svg" alt=""><input aria-label="White player name" maxlength="24" id="white-name" autocomplete="off"></label>
+            </section>
+            <aside id="lesson-panel" aria-label="Lesson" hidden>
+                <div id="lesson-chapter"></div>
+                <h2 id="lesson-title"></h2>
+                <p id="concept"></p>
+                <div id="challenge">
+                    <div id="clock" hidden>
+                        <span id="remaining" role="timer"></span><span id="best"></span>
+                        <progress id="time-bar" aria-label="Time remaining"></progress>
+                    </div>
+                    <h3 id="exercise-label"></h3>
+                    <p id="goal"></p>
+                    <div id="candidates" hidden></div>
+                    <p id="feedback" role="status"></p>
+                </div>
+                <button id="start-clock" class="action" hidden>Start timer</button>
+                <button id="untimed" class="plain" hidden>Practice without timer</button>
+                <button id="advance" class="action" hidden></button>
+                <div class="lesson-tools">
+                    <button id="hint" class="plain">Get a hint</button>
+                    <button id="retry" class="plain"><svg class="icon"><use href="#restart"/></svg>Retry</button>
+                </div>
+            </aside>
+            <aside id="game-panel" aria-label="Game details">
+                <div class="status"><span class="turn-dot"></span><h2 id="message" role="status">White to move</h2></div>
+                <section class="captures">
+                    <h3>Captured pieces</h3>
+                    <div><span>White</span><div id="white-captures" aria-label="Pieces captured by White"></div></div>
+                    <div><span>Black</span><div id="black-captures" aria-label="Pieces captured by Black"></div></div>
+                </section>
+                <section class="moves">
+                    <h3>Moves</h3>
+                    <div class="move-header"><span>#</span><span>White</span><span>Black</span></div>
+                    <div id="move-log" role="log" aria-label="Move history" tabindex="0"></div>
+                </section>
+                <div class="controls">
+                    <button class="plain" id="undo-btn"><svg class="icon"><use href="#undo"/></svg>Undo</button>
+                    <button class="plain" id="flip-btn"><svg class="icon"><use href="#flip"/></svg>Flip board</button>
+                </div>
+                <button class="action" id="new-game-btn"><svg class="icon"><use href="#restart"/></svg>New game</button>
+            </aside>
+        </div>
+    </main>
+
+    <dialog id="settings" aria-labelledby="settings-title">
+        <form method="dialog">
+            <div class="dialog-title"><h2 id="settings-title">Board settings</h2><button class="icon-button" aria-label="Close"><svg class="icon"><use href="#close"/></svg></button></div>
+            <fieldset>
+                <legend>Board theme</legend>
+                <div class="themes">
+                    <label><input type="radio" name="theme" value="light"><span class="swatch walnut"></span>Walnut</label>
+                    <label><input type="radio" name="theme" value="dark"><span class="swatch blue"></span>Midnight</label>
+                </div>
+            </fieldset>
+            <label class="toggle">Board coordinates<input id="coords" type="checkbox" checked></label>
+            <label class="toggle">Show legal moves<input id="hints" type="checkbox" checked></label>
+            <button class="action">Done</button>
+        </form>
+    </dialog>
+    <dialog id="promotion" aria-labelledby="promotion-title">
+        <h2 id="promotion-title">Promote pawn</h2>
+        <div class="promotions"></div>
+        <button class="plain cancel">Cancel</button>
+    </dialog>
+    <dialog id="result" aria-labelledby="result-title">
+        <h2 id="result-title"></h2>
+        <p id="result-detail"></p>
+        <button class="action" id="play-again">Play again</button>
+        <button class="plain cancel">View board</button>
+    </dialog>
+    <dialog id="restart-game" aria-labelledby="restart-title">
+        <h2 id="restart-title">Start a new game?</h2>
+        <p>This will clear the current game and move history.</p>
+        <button class="action" id="confirm-restart">New game</button>
+        <button class="plain cancel">Cancel</button>
+    </dialog>
 </body>
 </html>

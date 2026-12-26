@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="finish" x1="0" y1="0" x2=".85" y2="1">
+      <stop stop-color="#414951"/>
+      <stop offset=".56" stop-color="#222831"/>
+      <stop offset="1" stop-color="#191c22"/>
+    </linearGradient>
+    <path id="profile" d="M14 49C15 41 26 38 29 28L22 32L19 32L14 37Q12 39 9 37L6 34Q5 33 6 30L14 18L14 15L22 11L24 5L31 10L35 6L36 12C48 15 55 29 51 49Q53 51 55 55L55 58Q55 59 54 59H10Q9 59 9 58V55Q11 51 14 49Z"/>
+  </defs>
+  <use href="#profile" stroke="#faf6ed" stroke-opacity=".68" stroke-width="3.8"/>
+  <use href="#profile" fill="url(#finish)" stroke="#101419" stroke-width="2.5"/>
+  <path d="M36 26C38 34 26 40 25 47H39C41 40 41 33 36 26ZM36 15C47 20 47 38 46 47H49C52 28 45 19 36 15Z" fill="#08090b" opacity=".38"/>
+  <path d="M14 49H51M10 54H54M30 11Q46 18 43 42M16 31L11 34M28 29Q33 27 34 22" stroke="#e6e4da" stroke-width="1.7"/>
+  <path d="M18 20L21 18M10 30L11 29" stroke="#e6e4da" stroke-width="3"/>
+</svg>

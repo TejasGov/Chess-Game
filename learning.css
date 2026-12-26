@@ -1,0 +1,161 @@
+#path .settings { justify-self: end; }
+.course-layout {
+    max-width: 1080px;
+    margin: auto;
+    padding: clamp(40px, 8vh, 94px) 5vw;
+    display: grid;
+    grid-template-columns: 2fr 3fr;
+    align-items: start;
+    gap: clamp(36px, 7vw, 110px);
+}
+.overview { position: sticky; top: 48px; }
+.overview h2, #lesson-title {
+    font: 600 clamp(40px, 4.2vw, 62px)/1.04 var(--serif);
+    letter-spacing: -.035em;
+    margin-bottom: 18px;
+}
+.overview p, #concept { color: var(--muted); }
+#course-progress {
+    display: block;
+    width: 100%;
+    height: 6px;
+    margin: 12px 0 26px;
+    accent-color: var(--accent);
+    border: none;
+    background: var(--line);
+    border-radius: 5px;
+    overflow: hidden;
+}
+#course-progress::-webkit-progress-bar { background: var(--line); }
+#course-progress::-webkit-progress-value { background: var(--accent); }
+#chapters details { border-bottom: 1px solid var(--line); }
+#chapters details[open] { padding-bottom: 15px; }
+#chapters summary, #chapters button {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    cursor: pointer;
+    width: 100%;
+    text-align: left;
+}
+#chapters summary { font-weight: 650; font-size: 18px; padding: 19px 4px; list-style: none; }
+#chapters summary::-webkit-details-marker { display: none; }
+#chapters summary::after {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-right: 1.5px solid var(--muted);
+    border-bottom: 1.5px solid var(--muted);
+    transform: rotate(45deg);
+    margin: 0 6px 3px 0;
+}
+#chapters details[open] summary::after { transform: rotate(225deg); margin-bottom: -3px; }
+#chapters img { width: 36px; }
+#chapters small { margin-left: auto; color: var(--muted); font-size: 13px; font-weight: 500; white-space: nowrap; }
+#chapters button { padding: 12px 16px 12px 46px; border-radius: 7px; font-weight: 500; }
+#chapters button:hover, #chapters button[aria-current] { background: var(--soft); }
+#chapters button span {
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    border: 1px solid var(--muted);
+    display: grid;
+    place-content: center;
+    flex: none;
+    font-size: 13px;
+}
+#chapters button[aria-current] span { border: 5px solid var(--accent); }
+#chapters span:not(:empty) { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.learning .player { display: none; }
+.learning .game-layout {
+    --board-size: clamp(340px, calc(100dvh - 135px), 700px);
+    --sidebar: clamp(290px, 28vw, 365px);
+}
+#lesson-panel { display: flex; flex-direction: column; align-items: stretch; }
+#lesson-chapter { font-size: 13px; font-weight: 650; color: var(--accent); margin-bottom: 10px; }
+#lesson-title { font-size: clamp(36px, 3.3vw, 48px); margin-bottom: 12px; }
+#concept, #feedback { line-height: 1.6; }
+#challenge { margin: 22px 0; padding-top: 20px; border-top: 1px solid var(--line); }
+#exercise-label { font-size: 13px; color: var(--muted); margin: 0 0 7px; }
+#goal { font-size: 18px; font-weight: 600; }
+#feedback:not(:empty) { margin-top: 15px; padding-left: 14px; border-left: 3px solid var(--accent); }
+#feedback.success { border-color: #58946d; }
+#feedback.retry { border-color: #c88438; }
+.lesson-tools { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+#advance + .lesson-tools { margin-top: 6px; }
+#hint { color: var(--accent); }
+#hint:hover { text-decoration: underline; }
+#retry { margin-left: auto; }
+.square.suggested { box-shadow: inset 0 0 0 4px #fbd560, inset 0 0 0 6px #5a381dc4; }
+@media (max-width: 760px), (max-width: 940px) and (orientation: portrait) {
+    .course-layout { display: block; max-width: 580px; padding: 28px 20px; }
+    .overview { position: static; margin-bottom: 20px; }
+    .overview h2 { margin-bottom: 10px; }
+    #course-progress { margin: 10px 0 16px; }
+    #chapters summary { font-size: 16px; gap: 8px; }
+    #chapters button { padding: 12px 10px 12px 24px; gap: 10px; }
+    #chapters img { width: 30px; }
+    #chapters small { font-size: 12px; }
+    .learning .game-layout { padding-top: 12px; }
+    #lesson-panel { padding: 0 4px; }
+    #lesson-chapter { margin: 0 0 5px; }
+    #lesson-title { font-size: 30px; margin-bottom: 7px; }
+    #concept, #feedback { font-size: 14px; line-height: 1.45; }
+    #challenge { margin: 12px 0 6px; padding-top: 10px; }
+    #goal { font-size: 16px; }
+    #advance { margin-top: 10px; }
+}
+@media (max-height: 720px) and (orientation: portrait) {
+    #home h1 { margin-bottom: 12px; font-size: min(16vw, 62px); }
+    .menu-actions { gap: 8px; }
+    .menu-actions .plain { margin-top: 0; }
+    #home:has(#resume:not([hidden])) h1 { font-size: 44px; margin-bottom: 9px; }
+}
+@media (max-height: 415px) and (orientation: landscape) {
+    #home:has(#resume:not([hidden])) h1 { display: none; }
+    .menu-actions .plain { margin-top: 0; }
+}
+
+#candidates, #clock { display: flex; gap: 10px; }
+#candidates { margin-top: 16px; }
+#candidates button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    flex: 1;
+    padding: 12px 0;
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    font-size: 14px;
+}
+#candidates button:hover { border-color: var(--accent); }
+#candidates img { width: 26px; }
+#clock {
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    font-variant-numeric: tabular-nums;
+    margin-bottom: 18px;
+}
+#remaining { font-size: 21px; font-weight: 650; }
+#best { font-size: 13px; color: var(--muted); }
+#time-bar { width: 100%; height: 7px; accent-color: var(--accent); }
+#chessboard.covered { background: var(--soft); }
+#chessboard.covered .square { visibility: hidden; }
+#chessboard.covered::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-conic-gradient(var(--deep) 0 25%, var(--pale) 0 50%) 0 0 / 25% 25%;
+    opacity: .32;
+}
+#chessboard.covered::after {
+    content: '';
+    position: absolute;
+    inset: 34%;
+    background: url('pieces/wn.svg') center / contain no-repeat;
+    filter: drop-shadow(0 10px 16px #0002);
+}
+#untimed { margin-top: 8px; }
