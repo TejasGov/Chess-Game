@@ -6,11 +6,14 @@
     <title>Chess</title>
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="learning.css">
+    <link rel="stylesheet" href="review.css">
     <link rel="icon" href="pieces/classic/wn.webp">
     <script defer src="vendor/chess/chess.js"></script>
     <script defer src="engine.js"></script>
+    <script defer src="stockfish.js"></script>
     <script defer src="piece-styles.js"></script>
     <script defer src="script.js"></script>
+    <script defer src="review.js"></script>
     <script defer src="lessons.js"></script>
     <script defer src="advanced.js"></script>
     <script defer src="repertoire.js"></script>
@@ -70,13 +73,12 @@
                             <label><input type="radio" name="side" value="random">Random</label>
                         </div>
                     </fieldset>
-                    <fieldset>
-                        <legend>Difficulty</legend>
-                        <div class="segments">
-                            <label><input type="radio" name="level" value="easy">Easy</label>
-                            <label><input type="radio" name="level" value="normal" checked>Normal</label>
-                        </div>
-                    </fieldset>
+                    <div class="strength">
+                        <label for="elo">Stockfish 19 Lite <output id="elo-value" for="elo">1500 Elo</output></label>
+                        <input type="range" id="elo" min="1320" max="3190" value="1500" step="10" aria-label="Computer Elo">
+                        <div><span>1320</span><span>3190</span></div>
+                        <small>Target rating · Actual strength varies by device.</small>
+                    </div>
                 </div>
                 <button class="choice primary">Start game<svg class="icon"><use href="#arrow"/></svg></button>
             </form>
@@ -118,6 +120,8 @@
         <header>
             <button class="plain" id="menu-btn"><svg class="icon back"><use href="#arrow"/></svg>Menu</button>
             <button class="plain" id="to-path" hidden><svg class="icon back"><use href="#arrow"/></svg>Path</button>
+            <button class="plain" id="close-review" hidden><svg class="icon back"><use href="#arrow"/></svg>Game</button>
+            <h1 id="review-title" hidden>Game review</h1>
             <h1 id="mode-title">Local game</h1>
             <h1 id="lesson-heading" hidden>Learn chess</h1>
             <div class="tools">
@@ -155,8 +159,53 @@
                     <button id="retry" class="plain"><svg class="icon"><use href="#restart"/></svg>Retry</button>
                 </div>
             </aside>
+            <aside id="review-panel" aria-label="Game analysis" hidden>
+                <div class="analysis-status">
+                    <strong>Stockfish 19 Lite</strong>
+                    <span id="analysis-progress" role="status"></span>
+                </div>
+                <progress id="analysis-bar" aria-label="Analysis progress"></progress>
+                <div id="analysis-error" hidden>
+                    <p>Stockfish couldn’t finish the review. Check your connection and try again.</p>
+                    <button class="action" id="retry-review">Retry analysis</button>
+                </div>
+                <div id="review-stats">
+                    <span></span><strong>White</strong><strong>Black</strong>
+                    <span class="best">Best moves</span><span id="w-Best">0</span><span id="b-Best">0</span>
+                    <span class="mistake">Mistakes</span><span id="w-Mistake">0</span><span id="b-Mistake">0</span>
+                    <span class="blunder">Blunders</span><span id="w-Blunder">0</span><span id="b-Blunder">0</span>
+                </div>
+                <div id="review-detail" hidden>
+                    <div class="review-heading"><h2 id="played-move"></h2><strong id="move-grade"></strong></div>
+                    <p id="eval-change"></p>
+                    <p id="review-reason" hidden></p>
+                    <div id="compare" role="group" aria-label="Compare positions">
+                        <button data-frame="before">Before</button>
+                        <button data-frame="played">Played</button>
+                        <button data-frame="best" id="show-best">Best</button>
+                    </div>
+                    <p id="best-line"></p>
+                    <div class="review-nav">
+                        <button id="prev-review" class="icon-button" aria-label="Previous move"><svg class="icon back"><use href="#arrow"/></svg></button>
+                        <span id="review-index"></span>
+                        <button id="next-review" class="icon-button" aria-label="Next move"><svg class="icon"><use href="#arrow"/></svg></button>
+                    </div>
+                </div>
+                <div class="review-columns"><span>Played</span><span>Grade</span><span>Best</span></div>
+                <div id="review-list" aria-label="Analyzed moves"></div>
+                <details id="grading"><summary>How moves are graded</summary>
+                    <p>Best means Stockfish’s first choice or checkmate. A mistake loses at least one pawn in evaluation. A blunder loses two or more, misses a forced mate or allows one. Other moves are Good.</p>
+                    <p>Positive scores favor White. +M3 means White can force mate in three moves. This quick review searches up to depth 12 without the opponent’s Elo limit.</p>
+                    <a href="https://github.com/nmrugg/stockfish.js/tree/v19.0.2" target="_blank" rel="noopener">Stockfish source</a> · <a href="vendor/stockfish/Copying.txt" target="_blank" rel="noopener">GPL v3</a>
+                </details>
+            </aside>
             <aside id="game-panel" aria-label="Game details">
-                <div class="status"><span class="turn-dot"></span><h2 id="message" role="status">White to move</h2></div>
+                <div class="status"><span class="turn-dot"></span><h2 id="message" role="status">White to move</h2><button class="plain" id="resign" hidden>Resign</button></div>
+                <div id="bot-error" hidden>
+                    <p>Stockfish couldn’t respond. Retry or switch to the basic computer for this game.</p>
+                    <button class="plain" id="retry-bot">Retry</button>
+                    <button class="plain" id="basic-bot">Use basic bot</button>
+                </div>
                 <section class="captures">
                     <h3>Captured pieces</h3>
                     <div><span>White</span><div id="white-captures" aria-label="Pieces captured by White"></div></div>
@@ -172,6 +221,7 @@
                     <button class="plain" id="flip-btn"><svg class="icon"><use href="#flip"/></svg>Flip board</button>
                 </div>
                 <button class="action" id="new-game-btn"><svg class="icon"><use href="#restart"/></svg>New game</button>
+                <button class="action" id="review-game" hidden>Review game</button>
             </aside>
         </div>
     </main>
@@ -203,8 +253,15 @@
     <dialog id="result" aria-labelledby="result-title">
         <h2 id="result-title"></h2>
         <p id="result-detail"></p>
-        <button class="action" id="play-again">Play again</button>
+        <button class="action" id="analyze">Review game</button>
+        <button class="plain" id="play-again">Play again</button>
         <button class="plain cancel">View board</button>
+    </dialog>
+    <dialog id="resign-game" aria-labelledby="resign-title">
+        <h2 id="resign-title">Resign this game?</h2>
+        <p>The computer wins. You can still review your moves.</p>
+        <button class="action" id="confirm-resign">Resign and finish</button>
+        <button class="plain cancel">Cancel</button>
     </dialog>
     <dialog id="restart-game" aria-labelledby="restart-title">
         <h2 id="restart-title">Start a new game?</h2>

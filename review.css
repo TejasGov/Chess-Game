@@ -1,0 +1,97 @@
+/* Opponent setup */
+.strength { color: #ede2d3; font-size: 14px; }
+.strength label, .strength div, .review-heading, .analysis-status, .review-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.strength output { color: var(--gold); font-weight: 700; font-size: 17px; }
+#elo { display: block; width: 100%; margin: 7px 0 0; height: 28px; accent-color: var(--gold); cursor: pointer; }
+.strength div { font-size: 12px; }
+.strength small { display: block; margin-top: 6px; color: #d7cbbb; }
+#resign { min-height: 30px; margin-left: auto; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+#game-panel:has(#resign:not([hidden])) .status { gap: 8px; }
+#game-panel:has(#resign:not([hidden])) #message { font-size: clamp(15px, 1.42vw, 19px); }
+#play-again { margin: 10px auto 0; color: var(--ink); }
+#play-again + .cancel { margin-top: 2px; }
+#review-game { grid-column: 1/-1; margin-top: 10px; }
+#game-panel:has(#review-game:not([hidden])) #new-game-btn {
+    color: var(--ink); background: var(--soft);
+}
+#bot-error, #analysis-error { grid-column: 1/-1; font-size: 14px; margin-bottom: 10px; }
+#bot-error button { display: inline-flex; color: var(--accent); margin-right: 12px; }
+#retry-review { margin-top: 8px; }
+
+/* Post-game review */
+.reviewing .game-layout { --sidebar: clamp(320px, 31vw, 398px); }
+.reviewing .player input { text-decoration: none; }
+.reviewing .square { cursor: default; }
+#review-panel {
+    --success: #21744a;
+    --warning: #975500;
+    --danger: #b42e2b;
+    font-variant-numeric: tabular-nums;
+    padding: clamp(14px, 1.6vw, 22px);
+    height: clamp(530px, var(--board-size), 740px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+.dark #review-panel { --success: #78dbac; --warning: #ffbf62; --danger: #ff8985; }
+#review-panel > * { flex-shrink: 0; }
+.analysis-status { gap: 6px; }
+#analysis-progress, #eval-change, #grading { font-size: 13px; color: var(--muted); }
+#analysis-bar { display: block; width: 100%; height: 6px; margin: 10px 0 14px; accent-color: var(--accent); }
+#review-stats { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 4px; font-size: 14px; text-align: center; }
+#review-stats strong { color: var(--muted); font-size: 12px; }
+#review-stats span:nth-child(3n+1) { text-align: left; font-weight: 650; }
+.best { color: var(--success); }
+.mistake { color: var(--warning); }
+.blunder { color: var(--danger); }
+.good { color: var(--muted); }
+#review-detail { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; }
+.review-heading h2 { font-size: 21px; }
+#eval-change { margin: 3px 0 8px; white-space: pre-wrap; }
+#review-reason { margin-bottom: 8px; font-size: 14px; }
+#compare { display: grid; grid-template-columns: 1fr 1fr 1.35fr; background: var(--soft); border-radius: 7px; padding: 3px; }
+#compare button { border-radius: 5px; min-height: 34px; font-size: 13px; }
+#compare [aria-pressed=true] { color: var(--on-accent); background: var(--accent); }
+#best-line { margin: 10px 0 3px; font-size: 14px; font-weight: 600; white-space: pre-wrap; }
+.review-nav { color: var(--muted); font-size: 13px; margin-bottom: 6px; }
+.review-nav button { width: 36px; height: 34px; color: var(--ink); background: var(--soft); border-radius: 6px; }
+#review-list, #review-panel { scrollbar-color: var(--line) transparent; }
+#review-panel #review-list { position: relative; flex: 1 0 90px; overflow-y: auto; scrollbar-width: thin; }
+.review-columns, #review-list button {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1.2fr 1fr .9fr;
+    align-items: center;
+    text-align: left;
+    padding: 8px;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+}
+.review-columns { font-size: 12px; color: var(--muted); background: var(--soft); }
+.review-columns :last-child, #review-list button :last-child { text-align: right; }
+#review-list button:hover, #review-list [aria-current] { background: var(--soft); }
+#review-list [aria-current] { box-shadow: inset 3px 0 var(--accent); }
+#grading { border-top: 1px solid var(--line); padding-top: 10px; }
+#grading summary { cursor: pointer; }
+#grading p { margin: 8px 0; }
+#grading a { color: var(--accent); }
+@media (max-width: 760px), (max-width: 940px) and (orientation: portrait) {
+    #review-panel { height: auto; display: flex; align-items: stretch; }
+    #review-panel #review-list { flex-basis: 190px; }
+    #review-detail { order: -1; border: none; border-bottom: 1px solid var(--line); margin: 0 0 10px; padding-top: 0; }
+    .reviewing .player { display: none; }
+    .reviewing .game-layout { padding-top: 12px; }
+    .reviewing #chessboard { width: min(100%, 52dvh); align-self: center; }
+    #mode-title { font-size: clamp(12px, 3.5vw, 15px); }
+}
+@media (orientation: landscape) and (max-height: 580px) {
+    #review-panel { height: calc(100dvh - 56px); display: flex; align-items: stretch; }
+    .reviewing #chessboard { width: 100%; }
+    .reviewing .player { display: none; }
+    #match.reviewing .game-layout { --board-size: calc(100dvh - 60px); }
+    #review-detail { order: -1; margin: 0 0 8px; border: none; padding-top: 0; }
+    #review-panel #review-list { flex-basis: 110px; }
+}

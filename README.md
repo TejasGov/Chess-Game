@@ -1,7 +1,15 @@
 
 # Chess-Game
 ♟️
-A simple, two-player web-based chess game built from scratch using HTML, CSS, and JavaScript. This project is a comprehensive example of building a full-featured game with core web technologies.
+Play on one device, challenge Stockfish, or practice openings, defenses and mating patterns. The browser runs [chess.js](vendor/chess/) for rules and [Stockfish 19 Lite](vendor/stockfish/README.md) for computer play and game review.
+
+## Computer play and review
+
+Choose **Play vs computer**, select a color, then set a target of 1320–3190 Elo. The engine uses its native UCI strength limit and up to 800 ms per move. Actual strength varies with hardware and time. The basic computer is available as an explicit fallback if the worker fails.
+
+Select **Review game** after checkmate, a draw or resignation. The review runs in a separate worker with no Elo limit and searches each position to depth 12 or 700 ms, whichever comes first. Compare the position before a move, the played move, and Stockfish’s top choice. Scores are from White’s perspective.
+
+The app labels the engine’s first choice or a checkmating move **Best**. A loss of 100–199 centipawns is a **Mistake**. A loss of at least 200 centipawns, missing a forced mate, or allowing one is a **Blunder**. Other moves are marked **Good**. These grades are estimates from a short search. The last game remains available until you start another one or reload the page.
 
 🚀 Key Features
 Complete Game Logic: Includes full movement rules for all pieces (Pawn, Rook, Knight, Bishop, Queen, King).
@@ -14,14 +22,12 @@ Castling: Supports kingside and queenside castling with all standard rules enfor
 
 Accessible Design: Includes a Light Mode ☀️ and Dark Mode 🌙 toggle for improved readability and user preference.
 
-Game Over Screen: Displays a celebratory message 🎉 with a confetti animation and a "Play Again" button.
+After a game you can review the moves, play again or inspect the final board.
 
 Board Coordinates: Features standard chess algebraic notation (A1-H8) for easy move tracking.
 
 🎮 How to Play
-Ensure all three files (index.html, style.css, and script.js) are in the same directory.
-
-Open the index.html file in your web browser.
+From the project root, run `python -m http.server 8000 --bind 127.0.0.1` and open [the local game](http://127.0.0.1:8000/). The Stockfish worker needs a web server. Run `node --test` to check the rules, learning exercises and bundled engine.
 
 Click on one of your pieces and then click on a valid square to move it. Valid moves will be highlighted.
 

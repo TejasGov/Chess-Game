@@ -16,7 +16,11 @@ let practice = null;
 let hasMatch = false;
 const moves = [];
 let computer = null;
-let difficulty = 'normal';
+let computerElo;
+let botSession = null;
+let basicBot = false;
+let review = null;
+let reviewedMoves = [];
 let botTimer;
 let flipped = false;
 let selected = null;
@@ -97,7 +101,7 @@ byId('theme-toggle-btn').onclick = () => {
 };
 document.querySelectorAll('.settings').forEach(button => {
     button.onclick = () => {
-        clearTimeout(botTimer);
+        pauseComputer();
         byId('settings').showModal();
     };
 });
@@ -120,6 +124,15 @@ document.querySelectorAll('dialog .cancel').forEach(button => {
     button.onclick = () => button.closest('dialog').close();
 });
 
+const rating = byId('elo');
+rating.value = preference('elo', '1500');
+function showRating() {
+    byId('elo-value').textContent = rating.value + ' Elo';
+    rating.setAttribute('aria-valuetext', rating.value + ' Elo');
+}
+rating.oninput = showRating;
+showRating();
+
 function showSetup(versusComputer) {
     home.hidden = true;
     setup.hidden = false;
@@ -131,11 +144,12 @@ function showSetup(versusComputer) {
 }
 
 function showHome() {
-    clearTimeout(botTimer);
+    pauseComputer();
     match.hidden = true;
     home.hidden = false;
     setup.hidden = true;
-    byId('resume').hidden = result !== null || !hasMatch;
+    byId('resume').hidden = !hasMatch;
+    byId('resume').firstChild.textContent = result ? 'Last game' : 'Resume game';
     menu.hidden = false;
     window.chessScene?.setActive(true);
     window.scrollTo(0, 0);
@@ -152,12 +166,12 @@ setup.onsubmit = event => {
     let side = setup.elements.side.value;
     if (side === 'random') side = Math.random() < .5 ? 'w' : 'b';
     computer = versusComputer ? opposite(side) : null;
-    difficulty = setup.elements.level.value;
+    computerElo = Number(rating.value);
+    if (versusComputer) remember('elo', rating.value);
     const human = versusComputer ? side : 'w';
     playerNames[human].value = byId('first-name').value.trim() || 'Player 1';
     playerNames[opposite(human)].value = versusComputer ? 'Computer' : byId('second-name').value.trim() || 'Player 2';
     for (const color of ['w', 'b']) playerNames[color].disabled = color === computer;
-    byId('mode-title').textContent = versusComputer ? 'Computer · ' + (difficulty === 'easy' ? 'Easy' : 'Normal') : 'Local game';
     resetGame();
 };
 
@@ -182,7 +196,11 @@ function showMatch() {
 
 function resetGame() {
     hasMatch = true;
-    clearTimeout(botTimer);
+    pauseComputer();
+    basicBot = false;
+    reviewedMoves = [];
+    byId('mode-title').textContent = computer ? 'Stockfish · ' + computerElo : 'Local game';
+    if (computer) playerNames[computer].value = 'Stockfish';
     game.reset();
     moves.length = 0;
     result = null;
@@ -192,7 +210,7 @@ function resetGame() {
 
 byId('new-game-btn').onclick = () => {
     if (moves.length && !result) {
-        clearTimeout(botTimer);
+        pauseComputer();
         byId('restart-game').showModal();
     } else {
         resetGame();
@@ -212,7 +230,8 @@ byId('flip-btn').onclick = () => {
     drawBoard();
 };
 byId('undo-btn').onclick = () => {
-    clearTimeout(botTimer);
+    pauseComputer();
+    reviewedMoves = [];
     // In solo play return to the last position where the human chose a move.
     do {
         game.undo();
@@ -222,14 +241,67 @@ byId('undo-btn').onclick = () => {
     renderMatch();
 };
 
+function pauseComputer() {
+    clearTimeout(botTimer);
+    botSession?.stop();
+    botSession = null;
+}
+
+function computerTurn() {
+    return !practice && !result && !match.hidden && game.turn() === computer && !document.querySelector('dialog[open]');
+}
+
 function scheduleComputer() {
     clearTimeout(botTimer);
-    if (practice || result || match.hidden || game.turn() !== computer || document.querySelector('dialog[open]')) return;
-    botTimer = setTimeout(() => {
-        const move = chooseComputerMove(game, difficulty);
-        if (move) commit(move);
-    }, 420);
+    if (!computerTurn()) return;
+    byId('bot-error').hidden = true;
+    byId('message').textContent = (basicBot ? 'Computer' : 'Stockfish') + ' thinking…';
+    botTimer = setTimeout(playComputer, basicBot ? 420 : 80);
 }
+
+async function playComputer() {
+    if (!computerTurn()) return;
+    if (basicBot) {
+        const move = chooseComputerMove(game, 'normal');
+        if (move) commit(move);
+        return;
+    }
+    const session = botSession ??= new StockfishSession(computerElo);
+    const position = game.fen();
+    let move;
+    try {
+        const { best } = await session.search(moves.map(m => m.lan));
+        if (botSession !== session || !computerTurn() || game.fen() !== position) return;
+        move = game.moves({ verbose: true }).find(m => m.lan === best);
+        if (!move) throw new Error('Illegal computer move');
+    } catch (error) {
+        if (botSession !== session) return;
+        pauseComputer();
+        byId('message').textContent = 'Engine unavailable';
+        byId('bot-error').hidden = false;
+        return;
+    }
+    commit(move);
+}
+
+byId('retry-bot').onclick = scheduleComputer;
+byId('basic-bot').onclick = () => {
+    basicBot = true;
+    byId('mode-title').textContent = 'Basic computer';
+    playerNames[computer].value = 'Computer';
+    scheduleComputer();
+};
+byId('resign').onclick = () => {
+    pauseComputer();
+    byId('resign-game').showModal();
+};
+byId('resign-game').onclose = scheduleComputer;
+byId('confirm-resign').onclick = () => {
+    byId('resign-game').close();
+    result = { title: playerNames[computer].value + ' wins', reason: 'Resignation' };
+    renderMatch();
+    showResult();
+};
 
 function imageFor(color, type) {
     const image = document.createElement('img');
@@ -257,11 +329,14 @@ function commit(move) {
     moves.push(game.move(move));
     result = gameResult();
     renderMatch();
-    if (result) {
-        byId('result-title').textContent = result.title;
-        byId('result-detail').textContent = result.reason;
-        byId('result').showModal();
-    }
+    if (result) showResult();
+}
+
+function showResult() {
+    pauseComputer();
+    byId('result-title').textContent = result.title;
+    byId('result-detail').textContent = result.reason;
+    byId('result').showModal();
 }
 
 function renderMatch() {
@@ -270,8 +345,10 @@ function renderMatch() {
     drawBoard();
     const turn = game.turn();
     const inCheck = game.isCheck();
-    let message = colors[turn] + (inCheck ? ' in check' : ' to move');
-    if (turn === computer && !inCheck) message = 'Computer thinking…';
+    const message = colors[turn] + (inCheck ? ' in check' : ' to move');
+    byId('bot-error').hidden = true;
+    byId('resign').hidden = !computer || !!result || !moves.length;
+    byId('review-game').hidden = !result;
     byId('message').textContent = result ? result.reason : message;
     document.querySelector('.turn-dot').classList.toggle('black', turn === 'b');
     document.querySelector('.turn-dot').hidden = !!result;
@@ -323,14 +400,15 @@ function drawBoard() {
         board.after(previousTop);
     }
     // Keep buttons mounted so focus and pointer capture survive piece moves.
-    const last = practice ? practice.solved || practice.reply : moves.at(-1);
+    const position = review ? review.position : game;
+    const last = review ? review.highlight : practice ? practice.solved || practice.reply : moves.at(-1);
     const reversed = practice ? practice.side === 'b' : flipped;
-    const checked = game.isCheck();
+    const checked = position.isCheck();
     const showCoords = byId('coords').checked;
     for (let index = 0; index < 64; index++) {
-        const position = reversed ? 63 - index : index;
-        const name = 'abcdefgh'[position % 8] + (8 - Math.floor(position / 8));
-        const piece = game.get(name);
+        const cell = reversed ? 63 - index : index;
+        const name = 'abcdefgh'[cell % 8] + (8 - Math.floor(cell / 8));
+        const piece = position.get(name);
         let square = board.children[index];
         if (!square) {
             square = document.createElement('button');
@@ -346,7 +424,7 @@ function drawBoard() {
         else delete square.dataset.file;
         if (piece) {
             if (piece.color === game.turn() && canPlay()) square.classList.add('movable');
-            if (checked && piece.color === game.turn() && piece.type === 'k') square.classList.add('in-check');
+            if (checked && piece.color === position.turn() && piece.type === 'k') square.classList.add('in-check');
             const description = colors[piece.color] + ' ' + pieces[piece.type];
             if (square.firstElementChild?.alt !== description) square.replaceChildren(imageFor(piece.color, piece.type));
             square.setAttribute('aria-label', name + ', ' + description.toLowerCase());
