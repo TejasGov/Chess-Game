@@ -1,19 +1,47 @@
 'use strict';
 
 const pathScreen = byId('path');
-const lessons = course.flatMap(chapter => chapter.lessons);
-const steps = lessons.flatMap(lesson => lesson.exercises.map((exercise, index) => ({
-    lesson, exercise, index, key: lesson.id + '-' + index
-})));
-const completed = new Set(steps.filter(step => preference('solved-' + step.key, '') === 'yes').map(step => step.key));
-let bookmark = preference('lesson', '');
+const modes = Object.entries(curricula).map(([id, curriculum]) => {
+    const lessons = curriculum.chapters.flatMap(chapter => chapter.lessons);
+    const steps = lessons.flatMap(lesson => lesson.exercises.map((exercise, index) => ({
+        lesson, exercise, index, key: lesson.id + '-' + index
+    })));
+    const completed = new Set(steps.filter(step => preference('solved-' + step.key, '') === 'yes').map(step => step.key));
+    const storageKey = id === 'path' ? 'lesson' : 'lesson-' + id;
+    return { ...curriculum, id, lessons, steps, completed, storageKey, bookmark: preference(storageKey, '') };
+});
+let activeMode = modes.find(mode => mode.id === preference('curriculum', 'path')) || modes[0];
+let guided = preference('style', 'guided') !== 'recall';
+
+for (const button of byId('modes').children) {
+    button.onclick = () => {
+        activeMode = modes.find(mode => mode.id === button.dataset.mode);
+        remember('curriculum', activeMode.id);
+        showPath();
+    };
+}
+function describeStyle() {
+    byId('style-help').textContent = guided
+        ? 'See each move and why it works.'
+        : 'Play from memory. Ask for a hint if needed.';
+}
+for (const radio of document.querySelectorAll('#study-options input')) {
+    radio.checked = radio.value === (guided ? 'guided' : 'recall');
+    radio.onchange = () => {
+        guided = radio.value === 'guided';
+        remember('style', radio.value);
+        describeStyle();
+    };
+}
+describeStyle();
 
 function firstUnfinished(lesson) {
+    const { steps, completed } = activeMode;
     return steps.find(step => (!lesson || step.lesson === lesson) && !completed.has(step.key));
 }
 
 function lessonStart(lesson) {
-    return firstUnfinished(lesson) || steps.find(step => step.lesson === lesson);
+    return firstUnfinished(lesson) || activeMode.steps.find(step => step.lesson === lesson);
 }
 
 function showPath() {
@@ -26,19 +54,31 @@ function showPath() {
     menu.hidden = true;
     window.chessScene?.setActive(false);
     pathScreen.hidden = false;
+    const { id, title, description, steps, completed, bookmark, lessons } = activeMode;
+    const isPath = id === 'path';
+    for (const button of byId('modes').children) {
+        if (button.dataset.mode === id) button.setAttribute('aria-current', 'page');
+        else button.removeAttribute('aria-current');
+    }
+    byId('course-title').textContent = title;
+    byId('course-description').textContent = description;
+    byId('study-options').hidden = isPath;
+    byId('lesson-heading').textContent = isPath ? 'Learn chess' : title;
+    byId('to-path').lastChild.textContent = isPath ? 'Path' : 'Back';
     const next = steps.find(step => step.key === bookmark && !completed.has(step.key)) || firstUnfinished();
     const progress = byId('course-progress');
+    progress.setAttribute('aria-label', title + ' progress');
     progress.max = steps.length;
     progress.value = completed.size;
     byId('course-summary').textContent = next
-        ? completed.size + ' of ' + steps.length + ' exercises complete'
-        : 'Path complete. Revisit any lesson to practice again.';
+        ? completed.size + ' of ' + steps.length + (isPath ? ' exercises complete' : ' scenarios complete')
+        : 'Complete. Choose a lesson to practice again.';
     const resume = byId('continue');
-    resume.textContent = next ? (completed.size ? 'Continue' : 'Start') + ' · ' + next.lesson.title : 'Practice mixed calculation';
-    resume.onclick = () => openExercise(next || lessonStart(lessons.at(-1)));
+    resume.textContent = next ? (completed.size ? 'Continue' : 'Start') + ' · ' + (next.lesson.family || next.lesson.title) : 'Practice again';
+    resume.onclick = () => openExercise(next || steps[0]);
     const chapters = byId('chapters');
     chapters.replaceChildren();
-    for (const chapter of course) {
+    for (const chapter of activeMode.chapters) {
         const group = document.createElement('details');
         group.open = chapter.lessons.includes(next?.lesson || lessons.at(-1));
         const summary = document.createElement('summary');
@@ -62,6 +102,10 @@ function showPath() {
             }
             const length = document.createElement('small');
             length.textContent = lesson.seconds ? lesson.exercises.length + ' × ' + lesson.seconds + 's' : lesson.exercises.length + ' exercises';
+            if (!isPath) {
+                const total = lesson.exercises[0].tips.length;
+                length.textContent = total + (total === 1 ? ' move' : ' moves');
+            }
             button.append(state, lesson.title, length);
             button.onclick = () => openExercise(lessonStart(lesson));
             group.append(button);
@@ -94,19 +138,27 @@ function giveFeedback(text, type = '') {
 function openExercise(step) {
     stopClock();
     const { lesson, exercise, index } = step;
-    game = lessonPosition(exercise);
-    practice = { step, task: exercise, side: game.turn(), solved: null, suggestion: null, hinted: false };
+    const study = lesson.family ? startStudy(activeMode.id, exercise, guided) : null;
+    game = study ? study.position : lessonPosition(exercise);
+    practice = {
+        step, task: study?.task || exercise, side: game.turn(), reply: study?.reply,
+        solved: null, suggestion: null, hinted: false
+    };
     selected = null;
     targets = [];
-    if (!completed.has(step.key)) {
-        bookmark = step.key;
-        remember('lesson', bookmark);
+    if (!activeMode.completed.has(step.key)) {
+        activeMode.bookmark = step.key;
+        remember(activeMode.storageKey, step.key);
     }
     pathScreen.hidden = true;
     setLessonView(true);
     match.hidden = false;
-    byId('lesson-chapter').textContent = course.find(chapter => chapter.lessons.includes(lesson)).title;
-    byId('lesson-title').textContent = lesson.title;
+    byId('lesson-chapter').textContent = study ? (guided ? 'Guided practice' : 'Recall practice')
+        : course.find(chapter => chapter.lessons.includes(lesson)).title;
+    byId('lesson-title').textContent = lesson.family || lesson.title;
+    byId('variation').hidden = !study;
+    byId('variation').textContent = study ? lesson.title : '';
+    byId('notation').hidden = true;
     byId('concept').textContent = lesson.concept;
     byId('exercise-label').textContent = colors[practice.side] + ' to move · ' + (index + 1) + ' of ' + lesson.exercises.length;
     byId('goal').textContent = exercise.goal;
@@ -116,10 +168,28 @@ function openExercise(step) {
     byId('advance').hidden = true;
     giveFeedback('');
     byId('candidates').hidden = true;
+    if (study) renderStudy();
     if (exercise.mistake) presentCandidates(exercise);
     if (lesson.seconds) prepareClock(lesson.seconds);
     drawBoard();
     window.scrollTo(0, 0);
+}
+
+function renderStudy() {
+    const { task, step, side, solved } = practice;
+    const total = step.exercise.tips.length;
+    byId('exercise-label').textContent = solved ? total + (total === 1 ? ' move played' : ' moves played')
+        : colors[side] + ' to move · ' + task.number + ' of ' + total;
+    byId('goal').textContent = solved ? (game.isCheckmate() ? 'Checkmate' : 'Variation complete') : task.goal;
+    const notation = byId('notation');
+    notation.textContent = game.history({ verbose: true }).map((move, i) => {
+        const number = move.before.split(' ')[5];
+        const prefix = move.color === 'w' ? number + '. ' : i === 0 ? number + '… ' : '';
+        return prefix + move.san;
+    }).join(' ');
+    notation.hidden = !notation.textContent;
+    practice.hinted = guided;
+    byId('hint').textContent = guided ? 'Show move' : 'Get a hint';
 }
 
 function explainIllegalMove(name) {
@@ -135,18 +205,23 @@ function explainIllegalMove(name) {
     const piece = pieces[game.get(selected).type];
     const message = game.isCheck() ? 'Your king must be safe after this move.'
         : 'The ' + piece + ' on ' + selected + ' cannot legally move to ' + name + '.';
-    giveFeedback(message + ' ' + practice.task.hint, 'retry');
+    giveFeedback(practice.step.lesson.family ? message : message + ' ' + practice.task.hint, 'retry');
 }
 
 function attemptExercise(move) {
     if (practice.blocked || (practice.deadline && !updateClock())) return;
     const { step, task: exercise } = practice;
     const { lesson } = step;
+    const { completed, steps } = activeMode;
     select(null);
     if (!matchesGoal(exercise, move)) {
         if (practice.deadline) {
             practice.missed = true;
             giveFeedback('Try again. The clock is still running.', 'retry');
+            return;
+        }
+        if (lesson.family && !guided && !practice.hinted) {
+            giveFeedback(move.san + ' is legal. Try another move to follow this line.', 'retry');
             return;
         }
         const example = game.moves({ verbose: true }).find(candidate => matchesGoal(exercise, candidate));
@@ -160,10 +235,12 @@ function attemptExercise(move) {
             else reason = 'That leaves the king out of check.';
         } else if (move.promotion) {
             reason = 'Try promoting to another piece.';
+        } else if (move.to === example.to) {
+            reason = 'Right square. Use the ' + pieces[example.piece] + ' on ' + example.from + '.';
         } else if (move.captured && lesson.id === 'defense') {
             reason = 'The opponent can recapture on ' + move.to + '.';
         }
-        giveFeedback(reason + ' ' + exercise.hint, 'retry');
+        giveFeedback(lesson.family && guided ? reason : reason + ' ' + exercise.hint, 'retry');
         return;
     }
     practice.suggestion = null;
@@ -174,7 +251,8 @@ function attemptExercise(move) {
         practice.hinted = false;
         byId('hint').textContent = 'Get a hint';
         byId('goal').textContent = exercise.follow.goal;
-        giveFeedback('You played ' + played.san + '. ' + colors[practice.reply.color] + ' replied ' + practice.reply.san + '.');
+        if (lesson.family) renderStudy();
+        giveFeedback(lesson.family ? '' : 'You played ' + played.san + '. ' + colors[practice.reply.color] + ' replied ' + practice.reply.san + '.');
         drawBoard();
         return;
     }
@@ -187,6 +265,7 @@ function attemptExercise(move) {
     }
     drawBoard();
     byId('exercise-label').textContent = 'Solved · ' + (step.index + 1) + ' of ' + lesson.exercises.length;
+    if (lesson.family) renderStudy();
     giveFeedback('Correct. ' + exercise.explanation + (counts ? '' : ' Beat the clock to earn timed credit.'), 'success');
     byId('hint').hidden = true;
     if (!counts) {
@@ -199,10 +278,12 @@ function attemptExercise(move) {
     const advance = byId('advance');
     advance.hidden = false;
     advance.textContent = next ? (next.lesson === lesson ? 'Next exercise' : 'Next lesson · ' + next.lesson.title) : 'View progress';
+    if (lesson.family && next) advance.textContent = next.lesson.family === lesson.family
+        ? 'Next scenario' : 'Next · ' + next.lesson.family;
     advance.onclick = () => next ? openExercise(next) : showPath();
-    if (bookmark === step.key) {
-        bookmark = next?.key || '';
-        remember('lesson', bookmark);
+    if (activeMode.bookmark === step.key) {
+        activeMode.bookmark = next?.key || '';
+        remember(activeMode.storageKey, activeMode.bookmark);
     }
     advance.scrollIntoView({ block: 'nearest' });
 }

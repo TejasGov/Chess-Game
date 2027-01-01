@@ -6,12 +6,16 @@
     <title>Chess</title>
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="learning.css">
-    <link rel="icon" href="pieces/wn.svg">
+    <link rel="icon" href="pieces/classic/wn.webp">
     <script defer src="vendor/chess/chess.js"></script>
     <script defer src="engine.js"></script>
+    <script defer src="piece-styles.js"></script>
     <script defer src="script.js"></script>
     <script defer src="lessons.js"></script>
     <script defer src="advanced.js"></script>
+    <script defer src="repertoire.js"></script>
+    <script defer src="mates.js"></script>
+    <script defer src="studies.js"></script>
     <script defer src="learning.js"></script>
     <script defer src="vendor/three/three.min.js"></script>
     <script defer src="cinematic.js"></script>
@@ -85,9 +89,24 @@
             <h1>Learn chess</h1>
             <button class="settings icon-button" aria-label="Board settings"><svg class="icon"><use href="#sliders"/></svg></button>
         </header>
+        <nav id="modes" aria-label="Learning modes">
+            <button data-mode="path" aria-current="page">Path</button>
+            <button data-mode="openings">Openings</button>
+            <button data-mode="defenses">Defenses</button>
+            <button data-mode="mates">Checkmates</button>
+        </nav>
         <div class="course-layout">
             <section class="overview">
-                <h2>Learning path</h2>
+                <h2 id="course-title">Learning path</h2>
+                <p id="course-description"></p>
+                <fieldset id="study-options" hidden>
+                    <legend>Practice style</legend>
+                    <div class="themes">
+                        <label><input type="radio" name="style" value="guided" checked>Guided</label>
+                        <label><input type="radio" name="style" value="recall">Recall</label>
+                    </div>
+                    <p id="style-help"></p>
+                </fieldset>
                 <p id="course-summary"></p>
                 <progress id="course-progress" aria-label="Path progress"></progress>
                 <button id="continue" class="action"></button>
@@ -108,13 +127,14 @@
         </header>
         <div class="game-layout">
             <section class="play-area" aria-label="Chess game">
-                <label class="player" data-color="b"><img src="pieces/bk.svg" alt=""><input aria-label="Black player name" maxlength="24" id="black-name" autocomplete="off"></label>
+                <label class="player" data-color="b"><img data-piece="bk" src="pieces/classic/bk.webp" alt=""><input aria-label="Black player name" maxlength="24" id="black-name" autocomplete="off"></label>
                 <div id="chessboard" aria-label="Chessboard"></div>
-                <label class="player" data-color="w"><img src="pieces/wk.svg" alt=""><input aria-label="White player name" maxlength="24" id="white-name" autocomplete="off"></label>
+                <label class="player" data-color="w"><img data-piece="wk" src="pieces/classic/wk.webp" alt=""><input aria-label="White player name" maxlength="24" id="white-name" autocomplete="off"></label>
             </section>
             <aside id="lesson-panel" aria-label="Lesson" hidden>
                 <div id="lesson-chapter"></div>
                 <h2 id="lesson-title"></h2>
+                <p id="variation" hidden></p>
                 <p id="concept"></p>
                 <div id="challenge">
                     <div id="clock" hidden>
@@ -124,6 +144,7 @@
                     <h3 id="exercise-label"></h3>
                     <p id="goal"></p>
                     <div id="candidates" hidden></div>
+                    <p id="notation" aria-label="Moves played" hidden></p>
                     <p id="feedback" role="status"></p>
                 </div>
                 <button id="start-clock" class="action" hidden>Start timer</button>
@@ -159,11 +180,15 @@
         <form method="dialog">
             <div class="dialog-title"><h2 id="settings-title">Board settings</h2><button class="icon-button" aria-label="Close"><svg class="icon"><use href="#close"/></svg></button></div>
             <fieldset>
-                <legend>Board theme</legend>
+                <legend>Appearance</legend>
                 <div class="themes">
-                    <label><input type="radio" name="theme" value="light"><span class="swatch walnut"></span>Walnut</label>
-                    <label><input type="radio" name="theme" value="dark"><span class="swatch blue"></span>Midnight</label>
+                    <label><input type="radio" name="theme" value="light"><svg class="icon"><use href="#sun"/></svg>Light</label>
+                    <label><input type="radio" name="theme" value="dark"><svg class="icon"><use href="#moon"/></svg>Dark</label>
                 </div>
+            </fieldset>
+            <fieldset>
+                <legend>Board and pieces</legend>
+                <div id="designs" class="themes"></div>
             </fieldset>
             <label class="toggle">Board coordinates<input id="coords" type="checkbox" checked></label>
             <label class="toggle">Show legal moves<input id="hints" type="checkbox" checked></label>

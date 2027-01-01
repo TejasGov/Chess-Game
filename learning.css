@@ -1,25 +1,53 @@
 #path .settings { justify-self: end; }
+#modes {
+    display: flex;
+    justify-content: center;
+    gap: clamp(8px, 4vw, 48px);
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+}
+#modes button {
+    padding: 15px 4px 12px;
+    color: var(--muted);
+    font-size: clamp(12px, 3.5vw, 15px);
+    border-bottom: 3px solid transparent;
+}
+#modes button:hover { color: var(--ink); }
+#modes [aria-current] { color: var(--accent); border-color: currentColor; }
 .course-layout {
     max-width: 1080px;
     margin: auto;
-    padding: clamp(40px, 8vh, 94px) 5vw;
+    padding: clamp(24px, 5vh, 60px) 4vw;
     display: grid;
-    grid-template-columns: 2fr 3fr;
+    grid-template-columns: minmax(270px, 1fr) minmax(0, 1.7fr);
     align-items: start;
-    gap: clamp(36px, 7vw, 110px);
+    gap: clamp(20px, 3vw, 36px);
 }
-.overview { position: sticky; top: 48px; }
+.overview { position: sticky; top: 24px; padding: clamp(16px, 2.3vw, 26px); }
+#course-description { font-size: 15px; line-height: 1.55; }
+#course-summary, #study-options { padding-top: 18px; margin-top: 18px; border-top: 1px solid var(--line); }
+#study-options legend { float: left; margin-bottom: 10px; }
+#study-options .themes { clear: both; margin: 0 0 8px; }
+#style-help, #course-summary { font-size: 13px; }
+#course-summary { font-weight: 600; }
+#chapters { overflow: hidden; }
+#chapters details:last-child { border-bottom: 0; }
+#chapters details { padding: 0 16px; }
+#chapters summary:hover { color: var(--accent); }
+#chapters summary::after { flex: none; }
+#chapters details[open] summary { margin-bottom: 2px; }
 .overview h2, #lesson-title {
-    font: 600 clamp(40px, 4.2vw, 62px)/1.04 var(--serif);
-    letter-spacing: -.035em;
-    margin-bottom: 18px;
+    font-size: clamp(22px, 2vw, 28px);
+    line-height: 1.22;
+    letter-spacing: -.03em;
+    margin-bottom: 10px;
 }
 .overview p, #concept { color: var(--muted); }
 #course-progress {
     display: block;
     width: 100%;
     height: 6px;
-    margin: 12px 0 26px;
+    margin: 10px 0 18px;
     accent-color: var(--accent);
     border: none;
     background: var(--line);
@@ -38,7 +66,7 @@
     width: 100%;
     text-align: left;
 }
-#chapters summary { font-weight: 650; font-size: 18px; padding: 19px 4px; list-style: none; }
+#chapters summary { font-weight: 650; font-size: 17px; padding: 14px 2px; list-style: none; }
 #chapters summary::-webkit-details-marker { display: none; }
 #chapters summary::after {
     content: '';
@@ -52,7 +80,7 @@
 #chapters details[open] summary::after { transform: rotate(225deg); margin-bottom: -3px; }
 #chapters img { width: 36px; }
 #chapters small { margin-left: auto; color: var(--muted); font-size: 13px; font-weight: 500; white-space: nowrap; }
-#chapters button { padding: 12px 16px 12px 46px; border-radius: 7px; font-weight: 500; }
+#chapters button { padding: 12px 12px 12px 24px; border-radius: 7px; font-weight: 500; }
 #chapters button:hover, #chapters button[aria-current] { background: var(--soft); }
 #chapters button span {
     width: 19px;
@@ -73,22 +101,36 @@
 }
 #lesson-panel { display: flex; flex-direction: column; align-items: stretch; }
 #lesson-chapter { font-size: 13px; font-weight: 650; color: var(--accent); margin-bottom: 10px; }
-#lesson-title { font-size: clamp(36px, 3.3vw, 48px); margin-bottom: 12px; }
+#variation { font-weight: 650; margin: -2px 0 12px; }
+#notation {
+    margin-top: 14px;
+    padding: 9px 12px;
+    background: var(--soft);
+    border-radius: 6px;
+    font: 500 14px/1.65 Consolas, monospace;
+    word-spacing: 2px;
+}
+#lesson-panel { padding: clamp(18px, 2vw, 26px); }
 #concept, #feedback { line-height: 1.6; }
 #challenge { margin: 22px 0; padding-top: 20px; border-top: 1px solid var(--line); }
 #exercise-label { font-size: 13px; color: var(--muted); margin: 0 0 7px; }
-#goal { font-size: 18px; font-weight: 600; }
+#goal { font-size: 16px; font-weight: 600; }
 #feedback:not(:empty) { margin-top: 15px; padding-left: 14px; border-left: 3px solid var(--accent); }
 #feedback.success { border-color: #58946d; }
 #feedback.retry { border-color: #c88438; }
-.lesson-tools { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-#advance + .lesson-tools { margin-top: 6px; }
+.lesson-tools { border-top: 1px solid var(--line); padding-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+#advance:not([hidden]) + .lesson-tools { margin-top: 14px; }
 #hint { color: var(--accent); }
 #hint:hover { text-decoration: underline; }
 #retry { margin-left: auto; }
 .square.suggested { box-shadow: inset 0 0 0 4px #fbd560, inset 0 0 0 6px #5a381dc4; }
 @media (max-width: 760px), (max-width: 940px) and (orientation: portrait) {
-    .course-layout { display: block; max-width: 580px; padding: 28px 20px; }
+    .course-layout { display: block; max-width: 580px; padding: 14px 12px; }
+    #course-description { font-size: 14px; }
+    #course-summary, #study-options { padding-top: 12px; margin-top: 12px; }
+    #chapters details { padding-inline: 10px; }
+    #modes { gap: 0; justify-content: space-evenly; }
+    #modes button { padding-inline: 2px; }
     .overview { position: static; margin-bottom: 20px; }
     .overview h2 { margin-bottom: 10px; }
     #course-progress { margin: 10px 0 16px; }
@@ -97,9 +139,9 @@
     #chapters img { width: 30px; }
     #chapters small { font-size: 12px; }
     .learning .game-layout { padding-top: 12px; }
-    #lesson-panel { padding: 0 4px; }
+    #lesson-panel { padding: 16px; }
     #lesson-chapter { margin: 0 0 5px; }
-    #lesson-title { font-size: 30px; margin-bottom: 7px; }
+    #lesson-title { font-size: 22px; margin-bottom: 7px; }
     #concept, #feedback { font-size: 14px; line-height: 1.45; }
     #challenge { margin: 12px 0 6px; padding-top: 10px; }
     #goal { font-size: 16px; }
@@ -155,7 +197,19 @@
     content: '';
     position: absolute;
     inset: 34%;
-    background: url('pieces/wn.svg') center / contain no-repeat;
+    background: var(--cover-piece) center / contain no-repeat;
     filter: drop-shadow(0 10px 16px #0002);
 }
 #untimed { margin-top: 8px; }
+
+@media (orientation: landscape) and (max-height: 580px), (max-width: 480px) {
+    #lesson-title { font-size: 19px; margin: 0 0 4px; }
+    #lesson-chapter { font-size: 12px; margin-bottom: 3px; }
+    #variation { font-size: 14px; margin: 0; }
+    #lesson-panel #challenge { margin: 10px 0; padding-top: 10px; }
+    #concept { order: 1; margin-top: 8px; }
+    #concept, #feedback, #goal { font-size: 14px; line-height: 1.45; }
+    #notation { font-size: 12px; margin-top: 9px; padding: 6px 8px; }
+    .lesson-tools { padding-top: 2px; }
+    #exercise-label { margin-bottom: 3px; }
+}

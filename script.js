@@ -49,7 +49,47 @@ function applyTheme(theme) {
     byId('settings').querySelector('form').elements.theme.value = dark ? 'dark' : 'light';
 }
 
+const designs = Object.keys(pieceMaterials);
+function applyDesign(design) {
+    document.documentElement.dataset.design = design;
+    byId('settings').querySelector('form').elements.design.value = design;
+    for (const image of document.querySelectorAll('img[data-piece]')) {
+        const [color, type] = image.dataset.piece;
+        image.src = pieceSource(design, color, type);
+    }
+    board.style.setProperty('--cover-piece', 'url("' + pieceSource(design, 'w', 'n') + '")');
+}
+
+for (const design of designs) {
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'radio';
+    input.name = 'design';
+    input.value = design;
+    const title = design[0].toUpperCase() + design.slice(1);
+    input.setAttribute('aria-label', title);
+    input.onchange = () => {
+        applyDesign(design);
+        remember('design', design);
+    };
+    const preview = document.createElement('span');
+    preview.dataset.design = design;
+    for (const [color, type] of ['wn', 'bk']) {
+        const piece = document.createElement('img');
+        piece.src = pieceSource(design, color, type);
+        piece.alt = '';
+        preview.append(piece);
+    }
+    const finish = document.createElement('small');
+    finish.textContent = pieceMaterials[design];
+    finish.id = 'material-' + design;
+    input.setAttribute('aria-describedby', finish.id);
+    label.append(input, preview, title, finish);
+    byId('designs').append(label);
+}
 applyTheme(preference('theme', 'light'));
+const savedDesign = preference('design', 'classic');
+applyDesign(designs.includes(savedDesign) ? savedDesign : 'classic');
 byId('theme-toggle-btn').onclick = () => {
     const theme = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
     applyTheme(theme);
@@ -193,7 +233,8 @@ function scheduleComputer() {
 
 function imageFor(color, type) {
     const image = document.createElement('img');
-    image.src = 'pieces/' + color + type + '.svg';
+    image.dataset.piece = color + type;
+    image.src = pieceSource(document.documentElement.dataset.design, color, type);
     image.alt = colors[color] + ' ' + pieces[type];
     image.draggable = false;
     return image;
@@ -377,6 +418,7 @@ board.onkeydown = event => {
     if (offset) {
         event.preventDefault();
         const index = Array.prototype.indexOf.call(board.children, event.target);
+        if ((offset === -1 && index % 8 === 0) || (offset === 1 && index % 8 === 7)) return;
         board.children[index + offset]?.focus();
     }
     if (event.key === 'Escape') select(null);
