@@ -223,6 +223,7 @@ function resetGame() {
     pauseComputer();
     basicBot = false;
     soloOwner = playerStore.scope;
+    newTrainingGame();
     usedUndo = counted = false;
     reviewedMoves = [];
     byId('mode-title').textContent = computer ? 'Level ' + computerLevel + ' · ≈' + levels[computerLevel - 1].elo : 'Local game';
@@ -368,6 +369,9 @@ function commit(move) {
 
 function showResult() {
     pauseComputer();
+    byId('opening-report').hidden = true;
+    const learner = onlineRoom?.color || (computer && opposite(computer));
+    if (learner) saveOpeningGame(moves, learner, onlineRoom ? 'Room' : 'Solo');
     byId('analyze').hidden = !moves.length;
     byId('play-again').hidden = !!onlineRoom;
     byId('result-title').textContent = result.title;

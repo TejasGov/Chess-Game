@@ -11,7 +11,7 @@ const { Chess } = require('./vendor/chess/chess.js');
 
 const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript',
     '.json': 'application/json', '.woff2': 'font/woff2', '.webp': 'image/webp', '.wasm': 'application/wasm' };
-const assets = new Set(['index.html', 'cinematic.webp', 'cinematic.js', 'style.css', 'script.js', 'profile-data.js', 'progress.js', 'player.js', 'profile.css',
+const assets = new Set(['index.html', 'cinematic.webp', 'cinematic.js', 'style.css', 'script.js', 'profile-data.js', 'progress.js', 'player.js', 'profile.css', 'training.css', 'training-core.js', 'training.js', 'replies.json',
     'engine.js', 'levels.js', 'stockfish.js', 'piece-styles.js', 'review.css', 'review.js',
     'lessons.js', 'advanced.js', 'positions.js', 'course.js', 'classics.js', 'classic-view.js', 'study-board.js', 'practice.css', 'openings.js', 'repertoire.js', 'mates.js',
     'studies.js', 'ladder.js', 'ladder.css', 'drills.js', 'learning.css', 'learning.js',

@@ -48,6 +48,6 @@ const playerStore = (() => {
     });
     return {
         get data() { return data; }, get stored() { return stored; }, get scope() { return scope; },
-        get: (k, fallback) => PlayerData.get(data, k, fallback), put, game, use, clearGuest
+        uid, get: (k, fallback) => PlayerData.get(data, k, fallback), put, game, use, clearGuest
     };
 })();

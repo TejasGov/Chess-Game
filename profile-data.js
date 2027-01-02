@@ -16,7 +16,11 @@ const PlayerData = (() => {
         if (game.test(key)) return Array.isArray(value) && value.length === 3 &&
             Number.isInteger(value[0]) && value[0] >= 1 && value[0] <= 10 &&
             ['w', 'b'].includes(value[1]) && [0, .5, 1].includes(value[2]);
-        if (typeof value !== 'string' || value.length > 128) return false;
+        if (typeof value !== 'string') return false;
+        if (/^book-[a-f0-9]{24}$/.test(key)) return value.length <= 48000;
+        if (/^encounter-[a-f0-9]{24}$/.test(key)) return value.length <= 3000;
+        if (/^trial-(openings|defenses)-(score|streak)$/.test(key)) return count(value);
+        if (value.length > 128) return false;
         if (pref.test(key)) return key !== 'nickname' || value.length <= 24;
         if (counter.test(key)) return count(value);
         switch (lesson.exec(key)?.[1]) {
@@ -35,12 +39,18 @@ const PlayerData = (() => {
             for (const [key, entry] of Object.entries(source)) {
                 if (!valid(key, entry)) throw Error('Invalid progress entry');
                 const old = out[key];
-                if (!old || (counter.test(key) ? +entry[1] > +old[1] :
+                if (!old || ((counter.test(key) || key.startsWith('trial-')) ? +entry[1] > +old[1] :
                     key.startsWith('best-') ? +entry[1] < +old[1] :
                     entry[0] > old[0] || entry[0] === old[0] && String(entry[1]) > String(old[1]))) {
                     out[key] = entry;
                 }
             }
+        }
+        // Keep a rolling window of first departures and Arena outcomes.
+        const records = Object.keys(out).filter(k => k.startsWith('encounter-'));
+        if (records.length > 160) {
+            records.sort((a,b) => out[b][0] - out[a][0] || a.localeCompare(b));
+            for (const k of records.slice(160)) delete out[k];
         }
         return out;
     }

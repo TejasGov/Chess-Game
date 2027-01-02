@@ -1,0 +1,65 @@
+#lab-shortcuts { display: grid; margin: 12px 0 0; border-block: 1px solid var(--line); }
+#lab-shortcuts button { text-align: left; font-size: 14px; min-height: 38px; padding: 6px 2px; }
+#lab-shortcuts button + button { border-top: 1px solid var(--line); }
+#lab-shortcuts button::after { content: '›'; float: right; color: var(--muted); }
+#lab-shortcuts button:hover { color: var(--accent); background: var(--bg); }
+.course-layout:has(#game-practice:not([hidden])) .overview { position: static; }
+.lab-heading, .lab-tabs, .lab-row { display: flex; align-items: center; gap: 14px; }
+.lab-heading { justify-content: space-between; }
+.lab-heading h2 { font-size: 19px; }
+.lab-tabs { margin: 15px 0 22px; border-bottom: 1px solid var(--line); gap: 24px; flex-wrap: wrap; }
+.lab-tabs button { padding: 10px 2px; color: var(--muted); font-size: 14px; border-bottom: 3px solid transparent; }
+.lab-tabs button[aria-pressed=true] { color: var(--accent); border-color: var(--accent); }
+.lab-content { margin: 0 auto; padding: clamp(14px, 3vw, 28px); max-width: 800px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow-wrap: anywhere; }
+.lab-content > * + *, .import-preview > :last-child { margin-top: 14px; }
+.lab-content h2 { font-size: 24px; letter-spacing: -.03em; }
+.lab-content p { color: var(--muted); font-size: 15px; }
+.lab-content a, .lab-content small { display: block; font-size: 13px; color: var(--muted); }
+.lab-content a { color: var(--accent); }
+.lab-content strong { display: block; font-size: 15px; }
+.lab-content :is(select,input:not([type=checkbox]),textarea) {
+    font: inherit; font-size: 14px; background: var(--bg); color: var(--ink); border: 1px solid var(--line);
+    padding: 10px; border-radius: 7px; min-width: 0; width: 100%;
+}
+.lab-content .study-tools input { flex: 1; }
+.lab-content textarea { min-height: 128px; resize: vertical; }
+.lab-content button:not(.square), .lab-heading button {
+    padding: 9px 12px; font-size: 14px; border-radius: 7px; background: var(--soft); color: var(--accent);
+}
+.lab-content button.lab-primary, .lab-content button:not(.square):enabled:hover { color: var(--on-accent); background: var(--accent); }
+.lab-content button.lab-primary:hover { filter: brightness(1.1); }
+.lab-content button.gap { border: 1px dashed var(--accent); background: transparent; }
+.lab-content .study-tools { margin-bottom: 0; }
+.arena-controls > * + * { margin-top: 12px; }
+.arena-preview { border-top: 1px solid var(--line); padding-top: 12px; }
+.arena-preview p { margin: 4px 0 12px; }
+.arena-preview button { width: 100%; font-weight: 600; }
+.lab-content > .study-board { width: min(100%, 285px); margin: 0 auto; }
+@media (min-width: 821px) {
+    .lab-content:has(.arena-controls):has(.study-board) {
+        max-width: 940px;
+        display: grid;
+        grid-template-columns: minmax(0, 42%) minmax(0, 1fr);
+        column-gap: clamp(18px, 3vw, 36px);
+        align-items: center;
+    }
+    .lab-content > .study-board { width: 100%; }
+    .lab-content > .arena-controls { margin-top: 0; }
+    .arena-controls ~ :is(a, small) { grid-column: 1 / -1; }
+    .arena-controls ~ small { margin-top: 4px; }
+    .arena-controls .study-tools { gap: 8px; }
+}
+.lab-row, .coverage-row, .import-preview label { padding: 14px 0 4px; border-top: 1px solid var(--line); }
+.lab-row { justify-content: space-between; }
+.coverage-row .study-actions { margin-top: 12px; }
+.import-preview label { display: flex; padding-bottom: 14px; gap: 12px; align-items: start; cursor: pointer; }
+.import-preview input { flex: none; width: 18px; height: 18px; accent-color: var(--accent); }
+#opening-report { font-size: 14px; color: var(--accent); }
+@media(max-width: 700px) {
+    .lab-tabs { gap: 3px 13px; margin-bottom: 13px; }
+    .lab-tabs button { padding: 7px 0; font-size: 13px; }
+    .lab-heading h2 { font-size: 15px; }
+    .lab-content h2 { font-size: 21px; }
+    .lab-content .study-tools > * { flex: 1 1 100%; }
+    #study-room .study-tools:has(> strong + strong) { justify-content: space-between; }
+}

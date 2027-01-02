@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="multiplayer.css">
     <link rel="stylesheet" href="practice.css">
     <link rel="stylesheet" href="profile.css">
+    <link rel="stylesheet" href="training.css">
     <link rel="icon" href="pieces/classic/wn.webp">
     <script defer src="vendor/chess/chess.js"></script>
     <script defer src="engine.js"></script>
@@ -33,6 +34,8 @@
     <script defer src="studies.js?v=2"></script>
     <script defer src="ladder.js"></script>
     <script defer src="drills.js?v=3"></script>
+    <script defer src="training-core.js"></script>
+    <script defer src="training.js"></script>
     <script defer src="openings.js"></script>
     <script defer src="learning.js?v=3"></script>
     <script defer src="player.js"></script>
@@ -170,6 +173,13 @@
                 <div id="game-practice" hidden>
                     <div class="daily-drills"><button id="daily-review"></button><button id="shuffle-lines">Mix lines</button></div>
                     <button id="opening-game">Play a variation vs computer →</button>
+                    <nav id="lab-shortcuts" aria-label="Opening tools">
+                        <button data-tool="arena">Opening Arena</button>
+                        <button data-tool="coverage">Reply coverage</button>
+                        <button data-tool="mistakes">My mistakes</button>
+                        <button data-tool="import">Import PGN</button>
+                        <button data-tool="timed">60-second trial</button>
+                    </nav>
                     <p>“I fear the man who practiced a kick 10,000 times.”<br>Bruce Lee, paraphrased</p>
                 </div>
                 <p id="course-summary"></p>
@@ -383,6 +393,7 @@
     <dialog id="result" aria-labelledby="result-title">
         <h2 id="result-title"></h2>
         <p id="result-detail"></p>
+        <p id="opening-report" hidden></p>
         <strong id="rating-result" hidden></strong>
         <button class="action" id="analyze">Review game</button>
         <button class="plain" id="play-again">Play again</button>

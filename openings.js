@@ -71,7 +71,7 @@ function stillInBook(history, book) {
     return history.length < book.length && history.every((move, i) => move.san === book[i]);
 }
 
-function openingPractice(root, initial, startGame, queue) {
+function openingPractice(root, initial, startGame, queue, special = null) {
     const { tools, board, trail, panel } = studyLayout(root);
     const { steps, chapters, id, title } = activeMode;
     const side = id === 'openings' ? 'w' : 'b';
@@ -79,9 +79,11 @@ function openingPractice(root, initial, startGame, queue) {
     const family = step => chapters.find(c => c.lessons.includes(step.lesson));
     const inFamily = chapter => steps.filter(s => s.lesson.family === chapter.title);
     const repetitions = (s, kind = 'reps') => Number(preference(kind + '-' + s.key, '0')) || 0;
+    const arena = special?.returnTo === 'arena';
+    let attemptId, resigned, savedResult;
     let level = startingLevel(preference('practice-level', String(defaultLevel + 1)));
     let drillGuided = queue ? false : guided;
-    let showEngine = !queue && preference('coach', 'off') === 'on';
+    let showEngine = !arena && !queue && preference('coach', 'off') === 'on';
     let step, position, book, free, boundary, followBook, hint, candidate, assisted, recorded, failure;
     let bot, timer, generation = 0;
     function cancel() {
@@ -95,6 +97,11 @@ function openingPractice(root, initial, startGame, queue) {
     function reset(next, gameMode, startAt, fromStart = false) {
         cancel();
         if (next !== initial || gameMode) queue = null;
+        if (special) {
+            attemptId = { key: 'encounter-' + playerStore.uid(), owner: playerStore.scope,
+                band: special.band, family: special.family };
+            savedResult = resigned = false;
+        }
         step = next;
         book = step.exercise.moves.split(' ');
         position = new Chess();
@@ -104,7 +111,7 @@ function openingPractice(root, initial, startGame, queue) {
         hint = recorded = failure = false;
         assisted = drillGuided || showEngine;
         const setup = free && !followBook ? startAt ?? book.length : Number(side === 'b');
-        for (const san of book.slice(0, setup)) position.move(san, { strict: true });
+        for (const san of special ? special.path : book.slice(0, setup)) position.move(san, { strict: true });
         boundary = position.history().length;
         if (!free) bookmarkStudy(step);
         update();
@@ -150,7 +157,7 @@ function openingPractice(root, initial, startGame, queue) {
 
     function update() {
         render();
-        if (!free || position.isGameOver() || position.turn() === side || failure) return;
+        if (!free || resigned || position.isGameOver() || position.turn() === side || failure) return;
         const revision = generation;
         timer = setTimeout(async () => {
             if (revision !== generation) return;
@@ -188,7 +195,12 @@ function openingPractice(root, initial, startGame, queue) {
         const history = position.history({ verbose: true });
         const count = history.length;
         const done = !free && count === book.length;
-        const over = position.isGameOver();
+        const over = resigned || position.isGameOver();
+        if (over && arena && !savedResult) {
+            savedResult = true;
+            attemptId.score = resigned ? 0 : position.isCheckmate() ? Number(position.turn() !== side) : .5;
+            saveOpeningGame(history, side, 'Arena', attemptId);
+        }
         const turn = !over && !done && position.turn() === side;
         const index = Math.floor(count / 2);
         const nextLine = lines[(lines.indexOf(step) + 1) % lines.length];
@@ -196,6 +208,8 @@ function openingPractice(root, initial, startGame, queue) {
             studySelect('Opening family', chapters.map(c => c.title), chapters.indexOf(chapter),
                 i => reset(inFamily(chapters[i])[0], free, undefined, followBook)),
             studySelect('Variation', lines.map(s => s.lesson.title), lines.indexOf(step), i => reset(lines[i], free, undefined, followBook)));
+        if (special) tools.replaceChildren(studyButton(arena ? '← Arena' : '← Coverage',
+            () => labPage(special.returnTo)), studyElement('strong', chapter.title + ' · Unrated'));
         const modes = studyElement('div', null, 'study-switch');
         const drill = studyButton('Drill line', () => reset(step, false));
         const vs = studyButton('Play variation', () => { if (!free) reset(step, true); });
@@ -205,7 +219,8 @@ function openingPractice(root, initial, startGame, queue) {
         modes.append(drill, vs);
         const status = studyElement('div', null, 'study-block');
         panel.replaceChildren(status);
-        status.append(modes);
+        if (special) status.append(studyElement('strong', special.note));
+        else status.append(modes);
         if (free) {
             status.append(studySelect('Opponent difficulty', levels.map((l, i) => 'Level ' + (i + 1) + ' · ' + l.name), level, i => {
                 cancel();
@@ -233,7 +248,7 @@ function openingPractice(root, initial, startGame, queue) {
         if (queue) status.append(studyElement('small', 'Recall session · ' + queue.length + (queue.length === 1 ? ' line left' : ' lines left')));
         const info = studyElement('div', null, 'study-block');
         info.setAttribute('role', 'status');
-        const heading = done ? 'Variation complete' : over ? (position.isCheckmate() ?
+        const heading = resigned ? 'Resigned · Computer wins' : done ? 'Variation complete' : over ? (position.isCheckmate() ?
             colors[opposite(position.turn())] + ' wins by checkmate' : 'Draw') :
             failure ? 'Opponent unavailable' : !turn ? 'Computer thinking…' :
             colors[side] + ' to move' + (position.isCheck() ? ' · Check' : '') +
@@ -247,7 +262,7 @@ function openingPractice(root, initial, startGame, queue) {
                 'The computer follows this variation until you play a different move.' :
                 'The book line has ended. Play on against the computer.'));
         }
-        if (done || free && boundary === book.length && count <= boundary + 1 && !over) info.append(studyElement('p', step.exercise.takeaway));
+        if (done || !special && free && boundary === book.length && count <= boundary + 1 && !over) info.append(studyElement('p', step.exercise.takeaway));
         else if (!free) info.append(studyElement('p', drillGuided || hint ?
             book[count] + ' · ' + step.exercise.tips[index] : 'Recall the next move in this variation.'));
         if (done) info.append(studyElement('small', assisted ? 'For a memory rep, use recall with hints and live review off.' : 'From memory. Repeat the line or test it against the computer.'));
@@ -262,15 +277,23 @@ function openingPractice(root, initial, startGame, queue) {
             () => queue.length > 1 ? openExercise(queue[1], false, queue.slice(1)) : showPath(), 'study-primary'));
         if (failure) controls.append(studyButton('Retry computer', () => { cancel(); failure = false; update(); }));
         if (!free && !done && !drillGuided) controls.append(studyButton('Hint', () => { hint = assisted = true; render(); }));
-        if (free && count > boundary && history.slice(boundary).some(m => m.color === side)) {
+        if (arena && !over) {
+            const resign = studyButton('Resign', () => {
+                resign.textContent = 'Confirm resignation';
+                resign.onclick = () => { cancel(); resigned = true; failure = false; render(); };
+            });
+            controls.append(resign);
+        }
+        if (!arena && free && count > boundary && history.slice(boundary).some(m => m.color === side)) {
             controls.append(studyButton('Take back', undo));
         }
-        controls.append(studyButton(free ? 'Rematch' : done ? 'Repeat line' : 'Restart', () => reset(step, free, boundary, followBook), done ? 'study-primary' : ''));
-        if (free) controls.append(studyButton(followBook ? 'Start after opening' : 'Play from start',
+        if (!arena || over) controls.append(studyButton(free ? 'Rematch' : done ? 'Repeat line' : 'Restart', () => reset(step, free, boundary, followBook), done ? 'study-primary' : ''));
+        if (free && !special) controls.append(studyButton(followBook ? 'Start after opening' : 'Play from start',
             () => reset(step, true, undefined, !followBook)));
         if (!free) controls.append(studyButton(candidate ? 'Play ' + candidate.san + ' vs computer' :
             done ? 'Play this position' : 'Play from here', () => playHere(candidate), candidate ? 'study-primary' : ''));
-        if ((done || over) && !queue) {
+        if (special && over) controls.append(studyButton(arena ? 'Arena results' : 'Reply coverage', () => labPage(special.returnTo), 'study-primary'));
+        if ((done || over) && !special && !queue) {
             controls.append(studyButton('Next variation →', () => reset(nextLine, free, undefined, followBook)));
             if (done && nextLine === lines[0] && steps[steps.indexOf(step) + 1]) {
                 controls.append(studyButton('Next opening →', () => reset(steps[steps.indexOf(step) + 1], false)));
@@ -291,7 +314,7 @@ function openingPractice(root, initial, startGame, queue) {
         };
         toggle.append(check);
         live.append(toggle);
-        panel.append(live);
+        if (!arena) panel.append(live);
         if (showEngine) {
             const output = studyElement('div', null, 'study-analysis');
             live.append(output);

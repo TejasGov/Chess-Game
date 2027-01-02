@@ -15,6 +15,7 @@ function ratingText(type, game) {
     return type + ' rating · ' + game.rating + ' (' + signedDelta(game.delta) + ')';
 }
 function refreshProgress(switching = false) {
+    reloadRepertoire();
     for (const mode of modes) {
         mode.completed.clear();
         for (const step of mode.steps) if (preference('solved-' + step.key) === 'yes') mode.completed.add(step.key);
@@ -291,5 +292,6 @@ window.addEventListener('chess-progress', () => {
 window.addEventListener('chess-refresh', () => refreshProgress());
 window.addEventListener('online', () => currentPlayer ? syncPlayer() : restoreAccount());
 window.addEventListener('focus', () => { if (currentPlayer && !busyAccount) syncPlayer(); });
+reloadRepertoire();
 renderProfile();
 const accountReady = restoreAccount();

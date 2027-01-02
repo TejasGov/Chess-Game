@@ -12,7 +12,9 @@ The most useful question for a returning player is **which line should I practic
 
 ChessReps describes FSRS scheduling. This build uses fixed intervals. An assisted finish schedules another attempt in ten minutes. Clean recall moves through 1, 3, 7, 14 and 30 days. Repeating a line early cannot advance it through several intervals in one sitting. Previously completed lines with no schedule are due immediately.
 
-## What to build next, in order
+## Opening training experiments
+
+The five tools below are available under Openings and Defenses. The [training guide](README.md#opening-training) documents the implementation and sample limits. Arena chooses the deepest qualifying position along the requested line. It can play a familiar reply or a surprise. The one-minute trial remains optional. Comparing next-day recall across training formats is still an open experiment.
 
 1. **Turn deviations into drills.** ChessReps builds [puzzles from off-book mistakes](https://www.chessreps.com/about). For our game, save the first departure from a known line in each completed match. Compare the played move with Stockfish's best continuation, then ask the player to find the response. Treat sound alternatives as exploration. Send actual mistakes to the existing retry queue. Measure whether the player solves the same position unaided a week later.
 2. **Show missing branches.** ChessReps [checks its repertoire against real replies](https://www.chessreps.com/about). For each named opening, group positions by board, side, castling and en passant rights. Count which replies players actually encounter. Rank missing replies by the number of games affected. Start with the player's own games, then evaluate importing a licensed, versioned sample of games for each rating band. Display the sample size and source with every percentage.

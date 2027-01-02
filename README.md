@@ -11,7 +11,21 @@ Existing lesson completions, bookmarks, review items, best times and opening rep
 
 Solo starts at 800 and uses the selected opponent’s estimated strength. The Elo adjustment factor is 64 for the first ten games and 32 afterward. Finishing with a takeback or fallback computer is unrated. This is a personal estimate. **Rated game** in Multiplayer uses two distinct signed-in accounts, a starting rating of 1000 and a factor of 32. Both players must opt in. The server records the result for both players together. Guest games, casual rooms, opening games and shared-board play leave multiplayer Elo unchanged.
 
-Open **Learn chess → Openings** or **Defenses** for scheduled review and mixed recall. See [the ChessReps research and priorities](CHESSREPS.md) for the review schedule and recommended next steps.
+## Opening training
+
+Open **Learn chess → Openings** for White or **Defenses** for Black. In addition to scheduled review and mixed recall, both sides include five practice tools.
+
+- **My mistakes** checks your first departure from a known line or your first response to an unexpected reply within the first 12 moves. Stockfish saves only mistakes and blunders. Retry immediately with hints or solve unaided to schedule a one-week check. The profile keeps up to 160 recent opening records from completed solo, multiplayer and Arena games, including their moves. Games played before this feature have no stored moves to analyze.
+- **Reply coverage** compares a family’s lines with your own completed solo and multiplayer games or a fixed Lichess sample. A gap means the reply is missing from the family. Click any reply to play from that position.
+- **Import PGN** accepts one standard-start game per import. Preview variations and comments, choose your side and save up to 32 branches. Saved lines, names and comments are included in profile sync and backups. Remove an import on the same screen.
+- **Opening Arena** plays one frequency-weighted human reply, then hands play to the computer. The rating band controls the sampled move. The level controls the computer. Results are grouped by family and band and leave Elo unchanged.
+- **60-second trial** tests a family, completed variations or all lines from memory. Review misses on the board, then reopen the corresponding drills. Best score and streak sync separately for each color.
+
+### Reply data
+
+[The Lichess January 2025 standard rated database](https://database.lichess.org/) is available under CC0. The bundled sample uses the first 80,000 games with both ratings and no BOT title. It counts moves after matching built-in move orders, groups positions by the first four FEN fields and splits counts by the moving player’s rating. It contains no player names. A chronological sample can overrepresent particular players and time controls. Arena requires at least 12 observations and two distinct replies. Coverage flags smaller samples.
+
+To rebuild with Node 24 and Python 3.14 on PATH, run `node tools/sample-replies.js path/to/lichess_db_standard_rated_2025-01.pgn.zst`. Only `replies.json` is needed in the browser. See [the ChessReps research](CHESSREPS.md) for design decisions and the review schedule.
 
 ## Account hosting
 

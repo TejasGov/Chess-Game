@@ -48,6 +48,7 @@ const revisit = new Set(preference('revisit', '').split(',').filter(Boolean));
 let reviewQueue;
 
 function queueForReview() {
+    if (practice.rematch) practice.rematch.assisted = true;
     if (practice.rematch || activeMode.id !== 'path') return;
     practice.assisted = true;
     revisit.add(practice.step.key);
@@ -122,6 +123,7 @@ function openClassicLesson(step) {
 
 function showPath() {
     leaveStudyRoom();
+    reloadRepertoire();
     cancelPreview();
     reviewQueue = null;
     stopClock();

@@ -128,6 +128,7 @@ function enterRoom({ room, token, color }) {
     detachRoom();
     pauseComputer();
     computer = null;
+    newTrainingGame(room.code, color);
     hasMatch = true;
     reviewedMoves = [];
     flipped = color === 'b';

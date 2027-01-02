@@ -28,9 +28,9 @@ function openRematch(rematch) {
     targets = [];
     const hint = 'Look for a move with the ' + pieces[best.piece] + ' on ' + best.from + '.';
     practice = { rematch, task: { answer: best.lan, hint }, side: move.color };
-    byId('lesson-heading').textContent = 'Blunder practice';
-    byId('to-path').lastChild.textContent = 'Review';
-    byId('lesson-chapter').textContent = 'Blunder ' + (index + 1) + ' of ' + errors.length;
+    byId('lesson-heading').textContent = rematch.opening ? 'Opening practice' : 'Blunder practice';
+    byId('to-path').lastChild.textContent = rematch.opening ? 'Mistakes' : 'Review';
+    byId('lesson-chapter').textContent = (rematch.opening ? 'Puzzle ' : 'Blunder ') + (index + 1) + ' of ' + errors.length;
     byId('lesson-title').textContent = 'Try move ' + move.before.split(' ')[5] + ' again';
     byId('concept').textContent = colors[move.color] + ' played ' + move.san + ' in the game. What could you play instead?';
     byId('exercise-label').textContent = colors[move.color] + ' to move';
@@ -48,11 +48,14 @@ function attemptRematch(move) {
     const entry = errors[index];
     select(null);
     if (!matchesGoal(practice.task, move) && !move.san.endsWith('#')) {
+        practice.rematch.assisted = true;
         const detail = move.lan === entry.move.lan ? entry.reason : 'Stockfish preferred a different move in this review.';
         giveFeedback(move.san + ' · ' + detail + ' Try again.', 'retry');
         offerReply(move);
         return;
     }
+    const opening = practice.rematch.opening;
+    if (opening) completeOpeningRetry(entry, practice.rematch.assisted);
     practice.suggestion = null;
     practice.solved = game.move(move);
     drawBoard();
@@ -63,19 +66,20 @@ function attemptRematch(move) {
     const next = index + 1 < errors.length;
     const advance = byId('advance');
     advance.hidden = false;
-    advance.textContent = next ? 'Next blunder' : 'Back to review';
-    advance.onclick = next ? () => openRematch({ errors, index: index + 1, returnIndex }) : leaveRematch;
+    advance.textContent = opening ? (next ? 'Next puzzle' : 'Back to mistakes') : next ? 'Next blunder' : 'Back to review';
+    advance.onclick = next ? () => openRematch({ errors, index: index + 1, returnIndex, opening }) : leaveRematch;
     advance.scrollIntoView({ block: 'nearest' });
 }
 
 function leaveRematch() {
     cancelPreview();
-    const { returnIndex } = practice.rematch;
+    const { returnIndex, opening } = practice.rematch;
     practice = null;
     selected = null;
     targets = [];
     game = matchGame;
     setLessonView(false);
+    if (opening) return labPage('mistakes');
     openReview();
     selectReviewMove(returnIndex, false);
 }
