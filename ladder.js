@@ -57,6 +57,7 @@ function renderLadder(next, focusUnit = false) {
                 <span>${completed.size} / ${steps.length} exercises</span>
                 <progress aria-label="Path progress" value="${completed.size}" max="${steps.length}"></progress>
             </div>
+            <button class="plain" id="famous-games">Famous games</button>
             <button class="plain" id="review-misses" ${queue.length ? '' : 'disabled'}
                 title="Missed exercises and hints are saved here. Solve them unaided to clear them.">
                 <svg class="icon"><use href="#restart"/></svg>Review misses · ${queue.length}
@@ -82,6 +83,7 @@ function renderLadder(next, focusUnit = false) {
             </section>
         </div>
         <p class="puzzle-credit">Game positions from the <a href="https://database.lichess.org/#puzzles" target="_blank" rel="noopener">Lichess puzzle database</a> · CC0</p>`;
+    byId('famous-games').onclick = () => openExercise(lessonStart(steps.find(s => s.lesson.classic?.id === 'gukesh').lesson));
     byId('review-misses').onclick = () => {
         reviewQueue = queue;
         openExercise(queue[0]);

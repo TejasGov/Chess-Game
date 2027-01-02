@@ -9,24 +9,33 @@
     <link rel="stylesheet" href="review.css?v=2">
     <link rel="stylesheet" href="ladder.css">
     <link rel="stylesheet" href="multiplayer.css">
+    <link rel="stylesheet" href="practice.css">
+    <link rel="stylesheet" href="profile.css">
     <link rel="icon" href="pieces/classic/wn.webp">
     <script defer src="vendor/chess/chess.js"></script>
     <script defer src="engine.js"></script>
     <script defer src="levels.js"></script>
     <script defer src="stockfish.js?v=2"></script>
     <script defer src="piece-styles.js"></script>
-    <script defer src="script.js?v=3"></script>
+    <script defer src="profile-data.js"></script>
+    <script defer src="progress.js"></script>
+    <script defer src="script.js?v=4"></script>
     <script defer src="review.js?v=2"></script>
     <script defer src="lessons.js"></script>
     <script defer src="advanced.js"></script>
     <script defer src="positions.js"></script>
+    <script defer src="classics.js"></script>
+    <script defer src="study-board.js"></script>
+    <script defer src="classic-view.js"></script>
     <script defer src="course.js"></script>
     <script defer src="repertoire.js"></script>
     <script defer src="mates.js"></script>
     <script defer src="studies.js?v=2"></script>
     <script defer src="ladder.js"></script>
     <script defer src="drills.js?v=3"></script>
-    <script defer src="learning.js?v=2"></script>
+    <script defer src="openings.js"></script>
+    <script defer src="learning.js?v=3"></script>
+    <script defer src="player.js"></script>
     <script defer src="multiplayer.js"></script>
     <script defer src="vendor/three/three.min.js"></script>
     <script defer src="cinematic.js"></script>
@@ -56,6 +65,11 @@
         <canvas id="cinematic" aria-hidden="true"></canvas>
         <div class="menu-content">
             <section id="home" aria-label="Main menu">
+                <button id="profile-open" aria-label="Player profile">
+                    <span class="player-avatar" id="mini-avatar"></span>
+                    <span id="mini-name">Guest</span><span id="mini-rating"></span>
+                    <svg class="icon"><use href="#arrow"/></svg>
+                </button>
                 <div class="ornament" aria-hidden="true">
                     <svg viewBox="0 0 48 36"><path d="M24 5 14 19 3 10l5 16h32l5-16-11 9Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 30h30v2H9z"/><circle cx="24" cy="4" r="2.4"/><circle cx="3" cy="10" r="2"/><circle cx="45" cy="10" r="2"/></svg>
                 </div>
@@ -66,7 +80,10 @@
                     <button id="online" class="choice"><svg class="icon"><use href="#network"/></svg>Multiplayer<svg class="icon"><use href="#arrow"/></svg></button>
                     <button id="computer" class="choice"><svg class="icon"><use href="#monitor"/></svg>Play vs computer<svg class="icon"><use href="#arrow"/></svg></button>
                     <button id="learn" class="choice"><svg class="icon"><use href="#book"/></svg>Learn chess<svg class="icon"><use href="#arrow"/></svg></button>
-                    <button class="plain settings"><svg class="icon"><use href="#sliders"/></svg>Board settings</button>
+                    <div class="menu-links">
+                        <button class="plain settings"><svg class="icon"><use href="#sliders"/></svg>Board settings</button>
+                        <a class="plain" href="mark.html" target="_blank" rel="noopener">Gambit’s Mark <svg class="icon"><use href="#arrow"/></svg></a>
+                    </div>
                 </div>
             </section>
             <form id="lobby" hidden>
@@ -91,6 +108,7 @@
                             <label><input type="radio" name="color" value="random">Random</label>
                         </div>
                     </fieldset>
+                    <label id="rated-label" hidden><input type="checkbox" id="rated"> Rated game <span id="room-rating"></span></label>
                     <p id="room-explainer"></p>
                     <button class="choice primary" id="room-submit"><span>Create room</span><svg class="icon"><use href="#arrow"/></svg></button>
                 </div>
@@ -116,6 +134,7 @@
                         <div id="levels"></div>
                         <output id="level-summary"></output>
                         <small id="level-note"></small>
+                        <small id="solo-info"></small>
                     </fieldset>
                 </div>
                 <button class="choice primary">Start game<svg class="icon"><use href="#arrow"/></svg></button>
@@ -135,6 +154,7 @@
             <button data-mode="defenses">Defenses</button>
             <button data-mode="mates">Checkmates</button>
         </nav>
+        <section id="study-room" hidden></section>
         <div class="course-layout">
             <section class="overview">
                 <h2 id="course-title">Learning path</h2>
@@ -147,6 +167,11 @@
                     </div>
                     <p id="style-help"></p>
                 </fieldset>
+                <div id="game-practice" hidden>
+                    <div class="daily-drills"><button id="daily-review"></button><button id="shuffle-lines">Mix lines</button></div>
+                    <button id="opening-game">Play a variation vs computer →</button>
+                    <p>“I fear the man who practiced a kick 10,000 times.”<br>Bruce Lee, paraphrased</p>
+                </div>
                 <p id="course-summary"></p>
                 <progress id="course-progress" aria-label="Path progress"></progress>
                 <button id="continue" class="action"></button>
@@ -274,6 +299,63 @@
         </div>
     </main>
 
+    <dialog id="player-profile" aria-labelledby="player-heading">
+        <div class="dialog-title">
+            <h2 id="player-heading">Player profile</h2>
+            <button class="icon-button" id="profile-close" aria-label="Close profile"><svg class="icon"><use href="#close"/></svg></button>
+        </div>
+        <div class="player-heading">
+            <span class="player-avatar" id="large-avatar"></span>
+            <div><strong id="profile-name"></strong><small id="profile-status" role="status"></small></div>
+        </div>
+        <nav class="profile-tabs" aria-label="Player profile">
+            <button id="overview-tab" aria-pressed="true">Overview</button>
+            <button id="account-tab" aria-pressed="false">Account</button>
+        </nav>
+        <section id="profile-overview">
+            <div class="player-ratings" id="player-ratings"></div>
+            <div id="rating-chart"></div>
+            <div class="profile-section"><h3>Training</h3><div id="training-progress"></div></div>
+            <div class="profile-section" id="recent-section"><h3>Recent solo games</h3><div id="recent-results"></div></div>
+            <details><summary>How ratings work</summary>
+                <p>Solo starts at 800. Your result and the computer’s estimated strength determine the change. The first ten games adjust faster. Takebacks, the basic fallback, local games and drills are unrated. Resigning counts as a loss.</p>
+                <p>Multiplayer starts at 1000 and changes only in rated rooms between two accounts. Both numbers are specific to this game.</p>
+            </details>
+            <button id="profile-signin" class="action">Sign in to sync</button>
+        </section>
+        <section id="profile-account" hidden>
+            <form id="guest-form">
+                <label>Guest name<input id="guest-name" maxlength="24" placeholder="Guest" autocomplete="off"></label>
+                <button>Save name</button>
+            </form>
+            <div id="guest-auth">
+                <div class="study-switch">
+                    <button id="login-tab" aria-pressed="true">Sign in</button>
+                    <button id="register-tab" aria-pressed="false">Create account</button>
+                </div>
+                <form id="player-auth" method="post">
+                    <label>Username<input name="username" autocomplete="username" required minlength="3" maxlength="24" pattern="[a-zA-Z0-9_\-]{3,24}" title="3–24 letters, numbers, underscores or dashes"></label>
+                    <label>Passphrase<input name="password" type="password" autocomplete="current-password" required minlength="15" maxlength="128" placeholder="At least 15 characters"></label>
+                    <label class="profile-merge"><input id="merge-progress" type="checkbox" checked>Move this browser’s guest progress into my account</label>
+                    <p id="auth-note">Completed lessons, drills, best times and solo results merge with your account. Board appearance stays on this device.</p>
+                    <button class="action" id="auth-submit">Sign in</button>
+                </form>
+            </div>
+            <div id="signed-actions" hidden>
+                <p>Progress syncs automatically with this game server. Your password stays out of browser game storage.</p>
+                <button id="profile-sync" class="action">Sync now</button>
+                <button id="profile-logout" class="plain">Sign out</button>
+            </div>
+            <p id="local-only" hidden>Guest play is available here. For account sync, open the game on a server running the account service over HTTPS or on localhost.</p>
+            <div id="backup-tools">
+                <h3>Progress backup</h3>
+                <p>Transfer lessons, reviews and solo results between sites. Import merges your progress. Multiplayer Elo stays on the server.</p>
+                <div class="daily-drills"><button id="export-progress">Save backup</button><button id="import-progress">Import backup</button></div>
+                <input type="file" id="profile-file" hidden accept=".json,application/json">
+            </div>
+            <div id="auth-message" role="status"></div>
+        </section>
+    </dialog>
     <dialog id="settings" aria-labelledby="settings-title">
         <form method="dialog">
             <div class="dialog-title"><h2 id="settings-title">Board settings</h2><button class="icon-button" aria-label="Close"><svg class="icon"><use href="#close"/></svg></button></div>
@@ -301,6 +383,7 @@
     <dialog id="result" aria-labelledby="result-title">
         <h2 id="result-title"></h2>
         <p id="result-detail"></p>
+        <strong id="rating-result" hidden></strong>
         <button class="action" id="analyze">Review game</button>
         <button class="plain" id="play-again">Play again</button>
         <button class="plain cancel">View board</button>

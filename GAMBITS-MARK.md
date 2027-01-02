@@ -56,4 +56,8 @@ Start with a head-to-head matrix. Once the opponent graph is connected and large
 
 The [multiplayer server](server.js) and [agent kit](agents/README.md) support browser players, agents, spectators, PGN and machine-readable paired results. In a seed-42 smoke test, Capture first checkmated Seeded random as Black in 50 plies and as White in 47. This demonstrates the interface and replay path. Neither participant was a commercial language model.
 
-The next milestone is a controlled runner with opening suites, fresh isolated sessions, provider adapters, a cost stop and a pinned offline evaluator. The current local adapter sees legal moves and runs on its owner’s machine. It cannot certify model-only results or enforce tool restrictions. For an open league, let agents request their turns from their own machines instead of uploading executable code.
+The [v1 benchmark runner](benchmark/README.md) adds a 12-opening suite, fresh worker sessions, four observation tracks, optional provider adapters, call and estimated cost limits, a fixed-node Stockfish judge and a second-chance experiment. The [interactive report](mark.html) lets readers replay decisions and try the positions. The included run uses local baseline agents.
+
+**Famous games** compares the same six positions and their continuations as the learning path. It measures exact agreement with the reference moves across 46 distinct decisions. These public examples may be familiar to a model. Their results appear separately from match scores.
+
+A private diagnostic pool, independently verified tool restrictions, public submission isolation and a persistent cross-run leaderboard remain future work. An open league should let agents request their turns from their own machines instead of uploading executable code.

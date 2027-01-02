@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const browser = vm.createContext({ window: {} });
-for (const file of ['vendor/chess/chess.js', 'lessons.js', 'advanced.js', 'stockfish.js', 'positions.js', 'course.js', 'repertoire.js', 'mates.js', 'studies.js', 'piece-styles.js']) {
+for (const file of ['vendor/chess/chess.js', 'lessons.js', 'advanced.js', 'stockfish.js', 'positions.js', 'classics.js', 'course.js', 'repertoire.js', 'mates.js', 'studies.js', 'piece-styles.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), browser);
 }
 const curricula = vm.runInContext('curricula', browser);

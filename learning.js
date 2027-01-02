@@ -54,7 +54,74 @@ function queueForReview() {
     remember('revisit', [...revisit].join(','));
 }
 
+const studyRoom = byId('study-room');
+let closePractice;
+function leaveStudyRoom() {
+    closePractice?.();
+    closePractice = null;
+    studyRoom.hidden = true;
+    studyRoom.replaceChildren();
+    pathScreen.querySelector('.course-layout').hidden = false;
+}
+
+function enterStudyRoom() {
+    leaveStudyRoom();
+    game = matchGame;
+    practice = null;
+    match.hidden = true;
+    pathScreen.hidden = false;
+    pathScreen.querySelector('.course-layout').hidden = true;
+    studyRoom.hidden = false;
+    window.scrollTo(0, 0);
+}
+
+function saveStudyStep(step, assisted = false) {
+    activeMode.completed.add(step.key);
+    remember('solved-' + step.key, 'yes');
+    if (step.lesson.classic) {
+        if (assisted) revisit.add(step.key);
+        else revisit.delete(step.key);
+        remember('revisit', [...revisit].join(','));
+    }
+}
+
+function bookmarkStudy(step) {
+    if (reviewQueue) return;
+    activeMode.bookmark = step?.key || '';
+    remember(activeMode.storageKey, activeMode.bookmark);
+}
+
+function openClassicLesson(step) {
+    enterStudyRoom();
+    const { steps, completed } = activeMode;
+    const find = (item, branch) => steps.find(s => s.lesson.classic === item && s.index === branch);
+    const nextStep = item => {
+        const last = find(item, item.lines.length - 1);
+        return steps[steps.indexOf(last) + 1];
+    };
+    mountClassics(studyRoom, {
+        item: step.lesson.classic, branch: step.index, back: showPath,
+        completed: (item, branch) => completed.has(find(item, branch).key),
+        onChoose(item, branch) {
+            chosenStage = item.stage;
+            if (!completed.has(find(item, branch).key)) bookmarkStudy(find(item, branch));
+        },
+        onFinish(item, branch, assisted) {
+            const done = find(item, branch);
+            saveStudyStep(done, assisted);
+            bookmarkStudy(firstUnfinished(done.lesson) || nextStep(item));
+        },
+        nextLabel: reviewQueue ? 'Next review →' : 'Next lesson →',
+        onNext(item) {
+            const next = reviewQueue ? reviewQueue[reviewQueue.indexOf(step) + 1] : nextStep(item);
+            if (next) openExercise(next);
+            else showPath();
+        }
+    });
+}
+
 function showPath() {
+    leaveStudyRoom();
     cancelPreview();
     reviewQueue = null;
     stopClock();
@@ -78,6 +145,28 @@ function showPath() {
     byId('lesson-heading').textContent = isPath ? 'Learn chess' : title;
     byId('to-path').lastChild.textContent = isPath ? 'Path' : 'Back';
     const next = steps.find(step => step.key === bookmark && !completed.has(step.key)) || firstUnfinished();
+    byId('game-practice').hidden = !['openings', 'defenses'].includes(id);
+    if (id === 'openings' || id === 'defenses') {
+        const learned = steps.filter(s => completed.has(s.key));
+        const when = s => PlayerData.reviewTime(playerStore.data, s.key);
+        const due = learned.filter(s => when(s) <= Date.now()).sort((a, b) => when(a) - when(b));
+        const review = byId('daily-review');
+        review.textContent = 'Review due · ' + due.length;
+        review.disabled = !due.length;
+        review.onclick = () => openExercise(due[0], false, due);
+        const mix = byId('shuffle-lines');
+        mix.disabled = learned.length < 2;
+        mix.title = 'Finish two lines to practice them in random order from memory.';
+        mix.onclick = () => {
+            const queue = [...learned];
+            for (let i = queue.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [queue[i], queue[j]] = [queue[j], queue[i]];
+            }
+            openExercise(queue[0], false, queue);
+        };
+    }
+    byId('opening-game').onclick = () => openExercise(next || steps[0], true);
     const progress = byId('course-progress');
     progress.setAttribute('aria-label', title + ' progress');
     progress.max = steps.length;
@@ -144,6 +233,7 @@ function setLessonView(active) {
 byId('learn').onclick = showPath;
 byId('to-path').onclick = () => practice?.rematch ? leaveRematch() : showPath();
 byId('path-menu').onclick = () => {
+    leaveStudyRoom();
     pathScreen.hidden = true;
     setLessonView(false);
     showHome();
@@ -156,10 +246,17 @@ function giveFeedback(text, type = '') {
     feedback.className = type;
 }
 
-function openExercise(step) {
+function openExercise(step, playGame = false, queue = null) {
+    leaveStudyRoom();
     cancelPreview();
     stopClock();
     const { lesson, exercise, index } = step;
+    if (lesson.classic) return openClassicLesson(step);
+    if (['openings', 'defenses'].includes(activeMode.id)) {
+        enterStudyRoom();
+        closePractice = openingPractice(studyRoom, step, playGame, queue);
+        return;
+    }
     const study = lesson.family ? startStudy(activeMode.id, exercise, guided) : null;
     game = study ? study.position : lessonPosition(exercise);
     const reply = exercise.setupMove ? game.move(coordinateMove(exercise.setupMove)) : study?.reply;

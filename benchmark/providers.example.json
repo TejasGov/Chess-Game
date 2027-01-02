@@ -1,0 +1,17 @@
+{
+    "track": "legal",
+    "seed": "42",
+    "openingCount": 1,
+    "maxPlies": 80,
+    "recoveryCount": 1,
+    "nodes": 2048,
+    "timeoutMs": 60000,
+    "maxTokens": 512,
+    "maxCalls": 168,
+    "maxUsd": 0,
+    "priceDate": "",
+    "agents": [
+        { "name": "OpenAI", "provider": "openai", "model": "", "inputRate": 0, "outputRate": 0 },
+        { "name": "Anthropic", "provider": "anthropic", "model": "", "inputRate": 0, "outputRate": 0 }
+    ]
+}

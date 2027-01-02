@@ -96,6 +96,10 @@ function makeLadder(original) {
             const [name, concept] = topics[theme];
             lessons.push({ id: 'games-' + key, title: name, concept, exercises: rows.map(row => buildChallenge(row, false)) });
         }
+        for (const classic of classicGames.filter(item => item.stage === stage)) {
+            lessons.push({ id: 'classic-' + classic.id, title: 'Famous game · ' + classic.theme, classic,
+                exercises: classic.lines.map((_, branch) => ({ branch })) });
+        }
         const test = index ? ladderPositions[stage + '-test'].map(row => buildChallenge(row, true)) : firstCheckpoint;
         lessons.push({ id: 'test-' + stage, title: 'Stage checkpoint', checkpoint: true,
             concept: 'Three new positions. Try each without help. Any miss or hint goes into your practice queue.',

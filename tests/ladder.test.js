@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 const app = vm.createContext({});
 for (const file of ['vendor/chess/chess.js', 'engine.js', 'levels.js', 'stockfish.js',
-    'lessons.js', 'advanced.js', 'positions.js', 'course.js', 'drills.js']) {
+    'lessons.js', 'advanced.js', 'positions.js', 'classics.js', 'course.js', 'drills.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), app);
 }
 const { levels, ladder, course, ladderPositions } = vm.runInContext('({levels, ladder, course, ladderPositions})', app);
@@ -53,7 +53,7 @@ test('the ladder preserves old lesson IDs, has one checkpoint per stage and uses
     const puzzles = exercises.filter(ex => ex.puzzle);
     assert.equal(new Set(puzzles.map(ex => ex.puzzle)).size, puzzles.length);
     assert.equal(puzzles.length, 252);
-    assert.equal(exercises.length, 319);
+    assert.equal(exercises.length, 336);
 });
 
 const lines = new Map(Object.values(ladderPositions).flat().map(row => [row[0], row[2].split(' ')]));

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Gambit’s Mark · Chess evaluations</title>
+    <link rel="icon" href="pieces/classic/wn.webp">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="mark.css">
+    <script defer src="vendor/chess/chess.js"></script>
+    <script defer src="piece-styles.js"></script>
+    <link rel="stylesheet" href="practice.css">
+    <script defer src="classics.js"></script>
+    <script defer src="study-board.js"></script>
+    <script defer src="classic-view.js"></script>
+    <script defer src="mark.js"></script>
+</head>
+<body>
+    <header>
+        <nav>
+            <a href="./" class="return"><svg class="icon" viewBox="0 0 24 24"><path d="M20 12H4m7 7-7-7 7-7"/></svg>Chess</a>
+            <span class="wordmark"><img src="pieces/classic/bn.webp" alt="">Gambit’s Mark</span>
+            <button id="theme" aria-label="Switch theme"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path fill="currentColor" stroke="none" d="M12 3a9 9 0 0 1 0 18z"/></svg></button>
+        </nav>
+    </header>
+    <main>
+        <div class="title">
+            <div><p class="eyebrow" id="origin">Chess evaluation</p><h1>Match report</h1></div>
+            <div class="actions">
+                <input type="file" accept=".json,application/json" id="file" hidden>
+                <button id="import">Open report</button>
+                <button id="save" disabled>Save JSON <svg class="icon" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></button>
+            </div>
+        </div>
+        <p id="notice" role="status">Loading sample games…</p>
+        <section id="results" hidden>
+            <div class="table-wrap">
+                <table aria-label="Standings">
+                    <thead><tr><th>Agent</th><th>Score</th><th>W / D / L</th><th>Legal moves</th><th>Blunders</th><th>Median time</th><th>Est. cost</th></tr></thead>
+                    <tbody id="ranking"></tbody>
+                </table>
+            </div>
+            <p id="summary"></p>
+            <nav class="tabs" aria-label="Report views">
+                <button id="games" aria-pressed="true">Games</button>
+                <button id="second" aria-pressed="false">Second chance</button>
+                <button id="famous" aria-pressed="false">Famous games</button>
+                <button id="details" aria-pressed="false">Run details</button>
+            </nav>
+            <section id="explore" aria-label="Replay">
+                <div class="left">
+                    <div class="seat"><span id="black"></span><span id="black-score"></span></div>
+                    <div id="replay" aria-label="Chessboard"></div>
+                    <div class="seat white"><span id="white-score"></span><span id="white"></span></div>
+                    <div id="transport" class="actions">
+                        <button id="start" aria-label="First decision">|‹</button>
+                        <button id="prev" aria-label="Previous move">‹</button>
+                        <span id="counter"></span>
+                        <button id="next" aria-label="Next move">›</button>
+                        <button id="end" aria-label="Last move">›|</button>
+                    </div>
+                </div>
+                <aside>
+                    <select id="pick" aria-label="Choose game"></select>
+                    <div id="match-result"></div>
+                    <div class="focus">
+                        <div class="move-title"><h2 id="san"></h2><strong id="grade"></strong></div>
+                        <p id="explanation" role="status"></p>
+                        <div class="switches" id="views">
+                            <button data-view="before">Before</button>
+                            <button data-view="played">Played</button>
+                            <button data-view="best" id="best">Best</button>
+                        </div>
+                        <div class="actions">
+                            <button id="try">Try position</button>
+                            <button id="jump">Next blunder →</button>
+                        </div>
+                        <div id="promotion-pick" hidden>Promote to <button>Q</button><button>R</button><button>B</button><button>N</button></div>
+                    </div>
+                    <div id="log" aria-label="Game moves"></div>
+                    <div id="recovery" hidden></div>
+                    <button id="pgn">Download game PGN</button>
+                </aside>
+            </section>
+            <section id="famous-report" hidden></section>
+            <section id="audit" hidden></section>
+            <footer>Gambit’s Mark · v1 <a href="https://github.com/TejasGov/Chess-Game/blob/main/GAMBITS-MARK.md" target="_blank" rel="noopener">Methodology ↗</a></footer>
+        </section>
+    </main>
+</body>
+</html>

@@ -32,6 +32,19 @@ const repertoire = {
                         "Take the d5 pawn. Your knight still attacks f7, but your own pawn now blocks the bishop."
                     ],
                     takeaway: "The early f7 threat forces concrete calculation. Black's central counterattack can be very dangerous."
+                },
+                {
+                    "title": "Evans Gambit",
+                    "moves": "e4 e5 Nf3 Nc6 Bc4 Bc5 b4 Bxb4 c3 Ba5 d4",
+                    "tips": [
+                        "Claim the center.",
+                        "Attack e5 and develop.",
+                        "Aim at f7.",
+                        "Offer the b-pawn to gain time.",
+                        "Chase the bishop while supporting d4.",
+                        "Open the center before Black castles."
+                    ],
+                    "takeaway": "Use the time gained to develop quickly. The pawn was an investment in activity."
                 }
             ]
         },
@@ -67,6 +80,19 @@ const repertoire = {
                         "Recapture with the knight, keeping it active and centralized."
                     ],
                     takeaway: "The doubled c-pawns can become long-term targets, while Black's bishop pair provides compensation."
+                },
+                {
+                    "title": "Berlin Defense – Castling line",
+                    "moves": "e4 e5 Nf3 Nc6 Bb5 Nf6 O-O Nxe4 d4 Nd6 Bxc6",
+                    "tips": [
+                        "Occupy the center.",
+                        "Attack e5.",
+                        "Put pressure on the c6-knight.",
+                        "Castle and let the e-pawn go for now.",
+                        "Open the center before Black secures the king.",
+                        "Remove the defender of e5."
+                    ],
+                    "takeaway": "Look for dxe5 after Black recaptures, and decide whether the queen trade suits you."
                 }
             ]
         },
@@ -102,6 +128,19 @@ const repertoire = {
                         "Place the bishop on an active diagonal toward the kingside."
                     ],
                     takeaway: "With the Carlsbad pawn structure, White can plan a queenside minority attack or prepare a central advance with e4."
+                },
+                {
+                    "title": "Declined – Orthodox setup",
+                    "moves": "d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3 O-O Nf3",
+                    "tips": [
+                        "Control e5.",
+                        "Challenge d5 from the side.",
+                        "Add pressure to d5.",
+                        "Pin the knight while the queen is on d8.",
+                        "Support d4 and free the bishop on f1.",
+                        "Develop before castling."
+                    ],
+                    "takeaway": "Develop the light-squared bishop and watch for Black’s central break with c5."
                 }
             ]
         },
@@ -136,6 +175,18 @@ const repertoire = {
                         "Advance with tempo by attacking the f6 knight."
                     ],
                     takeaway: "The advanced e5 pawn gains space and restricts Black, but it also becomes a target."
+                },
+                {
+                    "title": "Scotch Gambit",
+                    "moves": "e4 e5 Nf3 Nc6 d4 exd4 Bc4 Nf6 e5",
+                    "tips": [
+                        "Open a diagonal for the bishop.",
+                        "Attack e5.",
+                        "Challenge the center at once.",
+                        "Develop instead of taking the pawn back.",
+                        "Attack the knight and gain space."
+                    ],
+                    "takeaway": "Expect a counterattack with d5. Compare development before grabbing a pawn."
                 }
             ]
         },
@@ -171,6 +222,18 @@ const repertoire = {
                         "Prepare a second fianchetto on b2 to pressure the opposite long diagonal."
                     ],
                     takeaway: "The symmetrical opening gives both sides similar options. Well-timed pawn breaks and piece placement matter."
+                },
+                {
+                    "title": "Reversed Sicilian – Early fianchetto",
+                    "moves": "c4 e5 g3 Nf6 Bg2 d5 cxd5 Nxd5 Nc3",
+                    "tips": [
+                        "Fight for d5.",
+                        "Prepare a bishop on the long diagonal.",
+                        "Aim at d5 and b7.",
+                        "Remove the pawn on d5.",
+                        "Challenge the centralized knight."
+                    ],
+                    "takeaway": "Finish development and castle. The bishop on g2 adds pressure to the long diagonal."
                 }
             ]
         },
@@ -202,6 +265,18 @@ const repertoire = {
                         "Develop to challenge Black's center. If the queen captures b2, you must calculate the tactical complications."
                     ],
                     takeaway: "The London structure can lead to tactics when Black attacks b2. Active development is important in this particular variation."
+                },
+                {
+                    "title": "London against an early c5",
+                    "moves": "d4 d5 Bf4 c5 e3 Nc6 c3 Nf6 Nd2",
+                    "tips": [
+                        "Take space in the center.",
+                        "Get the bishop outside the pawn chain.",
+                        "Support d4.",
+                        "Reinforce d4 and prepare a recapture.",
+                        "Develop while keeping the c-pawn free."
+                    ],
+                    "takeaway": "Meet pressure on b2 carefully and prepare Ngf3 and Bd3."
                 }
             ]
         }
@@ -239,6 +314,18 @@ const repertoire = {
                         "Secure your king before developing the remaining queenside pieces."
                     ],
                     takeaway: "The Dragon bishop and semi-open c-file give you counterplay, but keep an eye on attacks against your king."
+                },
+                {
+                    "title": "Sicilian – Sveshnikov setup",
+                    "moves": "e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 Nf6 Nc3 e5",
+                    "tips": [
+                        "Contest d4 from the flank.",
+                        "Develop toward d4.",
+                        "Exchange the c-pawn for a central pawn.",
+                        "Attack e4.",
+                        "Drive the knight away from d4."
+                    ],
+                    "takeaway": "The price of space is the d5 outpost. Plan active play before White can settle there."
                 }
             ]
         },
@@ -272,6 +359,18 @@ const repertoire = {
                         "Place your queen on the c-file, preparing pressure against the c3 pawn and central pawn chain."
                     ],
                     takeaway: "The bishop pair gives White attacking chances, while Black targets the doubled pawns and White's center."
+                },
+                {
+                    "title": "Exchange Variation",
+                    "moves": "e4 e6 d4 d5 exd5 exd5 Nf3 Bd6 Bd3 Nf6",
+                    "tips": [
+                        "Prepare d5.",
+                        "Challenge e4.",
+                        "Restore the pawn in the center.",
+                        "Develop toward h2.",
+                        "Cover h5 and prepare castling."
+                    ],
+                    "takeaway": "The pawn structure is symmetrical. Active development can still create chances."
                 }
             ]
         },
@@ -305,6 +404,18 @@ const repertoire = {
                         "Develop the queenside knight and prepare to develop the other pieces."
                     ],
                     takeaway: "Develop the light-squared bishop actively and preserve it before completing the rest of your setup."
+                },
+                {
+                    "title": "Exchange Variation – Panov Attack",
+                    "moves": "e4 c6 d4 d5 exd5 cxd5 c4 Nf6 Nc3 e6",
+                    "tips": [
+                        "Prepare d5.",
+                        "Challenge the center.",
+                        "Recapture toward the center.",
+                        "Defend d5 with a developing move.",
+                        "Reinforce d5 and open the bishop’s diagonal."
+                    ],
+                    "takeaway": "If White is left with an isolated d-pawn, watch for its advance to d5."
                 }
             ]
         },
@@ -339,6 +450,18 @@ const repertoire = {
                         "Bring your bishop outside the pawn chain before playing e6."
                     ],
                     takeaway: "The symmetrical structure rewards quick development and control of the open c-file."
+                },
+                {
+                    "title": "Quiet Variation",
+                    "moves": "d4 d5 c4 c6 Nf3 Nf6 e3 Bf5 Nc3 e6",
+                    "tips": [
+                        "Meet d4 with a central pawn.",
+                        "Support d5 without locking in the bishop.",
+                        "Develop and guard d5.",
+                        "Bring the bishop outside the future pawn chain.",
+                        "Solidify the center."
+                    ],
+                    "takeaway": "Develop the remaining pieces and watch for pressure on b7."
                 }
             ]
         },
@@ -373,6 +496,18 @@ const repertoire = {
                         "Challenge d4 and begin putting pressure on White's central structure."
                     ],
                     takeaway: "Against White's fianchetto, place your pieces actively and fight for the center with e5."
+                },
+                {
+                    "title": "Sämisch Variation",
+                    "moves": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 f3 O-O",
+                    "tips": [
+                        "Control e4.",
+                        "Prepare the fianchetto.",
+                        "Aim down the long diagonal.",
+                        "Restrain e5.",
+                        "Secure the king before challenging the center."
+                    ],
+                    "takeaway": "White supports e4 with f3. Consider either c5 or e5 to attack the pawn center."
                 }
             ]
         },
@@ -402,6 +537,18 @@ const repertoire = {
                         "Pin the f3 knight to the queen, interfering with White's control of the center."
                     ],
                     takeaway: "Recovering the pawn with a knight saves queen moves and helps you bring pieces into play quickly."
+                },
+                {
+                    "title": "Queen retreat to d6",
+                    "moves": "e4 d5 exd5 Qxd5 Nc3 Qd6 d4 Nf6 Nf3 c6",
+                    "tips": [
+                        "Attack e4.",
+                        "Recapture the pawn.",
+                        "Keep the queen central, away from the knight.",
+                        "Develop and control e4.",
+                        "Take b5 away from the knight."
+                    ],
+                    "takeaway": "Develop the c8-bishop before playing e6 and watch for moves that attack the queen."
                 }
             ]
         }

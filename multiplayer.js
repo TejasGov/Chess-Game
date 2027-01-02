@@ -29,17 +29,23 @@ function localServerOnly() {
 function showRoomOptions() {
     const intent = lobby.elements.intent.value;
     const creating = intent === 'create';
-    byId('room-name-label').hidden = intent === 'watch';
+    const rated = byId('rated');
+    byId('rated-label').hidden = intent === 'watch' || !currentPlayer;
+    byId('room-rating').textContent = currentPlayer ? '· ' + currentPlayer.rating : '';
+    byId('room-name-label').hidden = intent === 'watch' || rated.checked;
     byId('room-code-label').hidden = creating;
     byId('room-side').hidden = !creating;
     byId('room-error').textContent = '';
     byId('room-submit').firstElementChild.textContent = creating ? 'Create room' : intent === 'join' ? 'Join game' : 'Watch game';
-    byId('room-explainer').textContent = creating ? (localServerOnly()
+    byId('room-explainer').textContent = rated.checked && intent !== 'watch'
+        ? 'Both players must select Rated and sign in with different accounts. Your usernames will be shown in the room.'
+        : creating ? (localServerOnly()
         ? 'This server is local. Invite another tab or a local agent. For other devices, start the server in LAN mode.'
         : 'Invite a friend or an agent to take the other side. No clock.')
         : intent === 'join' ? 'Take the open seat. Your side will appear at the bottom.'
         : 'Follow a game live or review a finished game.';
 }
+byId('rated').onchange = showRoomOptions;
 for (const radio of lobby.elements.intent) radio.onchange = showRoomOptions;
 
 async function openLobby(intent = 'create', code = '') {
@@ -53,8 +59,11 @@ async function openLobby(intent = 'create', code = '') {
     byId('room-code').value = code;
     byId('room-submit').disabled = false;
     for (const radio of lobby.elements.intent) radio.disabled = false;
-    byId('room-name').value = preference('multiplayer-name', '');
+    byId('rated').checked = false;
     try {
+        await accountReady;
+        if (id !== lobbyRequest) return;
+        byId('room-name').value = displayName() || preference('multiplayer-name', '');
         roomServer = await roomRequest('api/v1/info');
         if (id !== lobbyRequest) return;
         if (roomServer.version !== 1) throw new Error();
@@ -84,6 +93,7 @@ lobby.onsubmit = async event => {
     event.preventDefault();
     const id = ++lobbyRequest;
     const intent = lobby.elements.intent.value;
+    const rated = byId('rated').checked;
     const name = byId('room-name').value.trim();
     const code = byId('room-code').value.split('=').at(-1).replace(/[\s-]/g, '').toUpperCase();
     const error = byId('room-error');
@@ -97,12 +107,12 @@ lobby.onsubmit = async event => {
     try {
         let entry;
         const saved = rememberedSeat(code);
-        if (intent === 'create') entry = await roomRequest(roomsPath, { name, color: lobby.elements.color.value });
+        if (intent === 'create') entry = await roomRequest(roomsPath, { name, rated, color: lobby.elements.color.value });
         else if (intent === 'watch' || saved) {
             entry = { ...(intent === 'join' ? saved : {}), room: await roomRequest(roomsPath + '/' + code) };
-        } else entry = await roomRequest(roomsPath + '/' + code + '/join', { name });
+        } else entry = await roomRequest(roomsPath + '/' + code + '/join', { name, rated });
         if (id !== lobbyRequest) return;
-        if (intent !== 'watch') remember('multiplayer-name', name);
+        if (intent !== 'watch' && !currentPlayer) remember('multiplayer-name', name);
         enterRoom(entry);
     } catch (err) {
         if (id === lobbyRequest) error.textContent = err.status ? err.message : 'Could not connect. Please try again.';
@@ -132,7 +142,7 @@ function enterRoom({ room, token, color }) {
     lobby.hidden = true;
     home.hidden = false;
     byId('manual-invite').hidden = true;
-    byId('mode-title').textContent = color ? 'Multiplayer' : 'Watching';
+    byId('mode-title').textContent = (room.rated ? 'Rated · ' : '') + (color ? 'Multiplayer' : 'Watching');
     for (const input of Object.values(playerNames)) input.disabled = true;
     applyRoomState(room);
     showMatch();

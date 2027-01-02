@@ -20,6 +20,7 @@ let onlineRoom = null;
 let computerLevel;
 let botSession = null;
 let basicBot = false;
+let soloOwner, usedUndo = false, counted = false;
 let review = null;
 let reviewedMoves = [];
 let botTimer;
@@ -30,6 +31,7 @@ let drag = null;
 let result = null;
 
 function preference(key, fallback) {
+    if (PlayerData.supports(key)) return playerStore.get(key, fallback);
     try {
         return localStorage.getItem('chess-' + key) ?? fallback;
     } catch {
@@ -38,6 +40,7 @@ function preference(key, fallback) {
 }
 
 function remember(key, value) {
+    if (PlayerData.supports(key)) return playerStore.put(key, String(value));
     try {
         localStorage.setItem('chess-' + key, value);
     } catch {
@@ -149,6 +152,9 @@ showLevel(levels[defaultLevel]);
 function showSetup(versusComputer) {
     home.hidden = true;
     setup.hidden = false;
+    byId('first-name').value = displayName();
+    byId('solo-info').textContent = 'Solo rating ' + PlayerData.solo(playerStore.data, levels).rating +
+        ' · Finish without takebacks for a rated result.';
     byId('setup-title').textContent = versusComputer ? 'Solo game' : 'Local game';
     byId('bot-options').hidden = !versusComputer;
     byId('first-label').textContent = versusComputer ? 'Your name' : 'White';
@@ -157,6 +163,7 @@ function showSetup(versusComputer) {
 }
 
 function showHome() {
+    renderProfile();
     pauseComputer();
     match.hidden = true;
     pauseRoom();
@@ -215,6 +222,8 @@ function resetGame() {
     hasMatch = true;
     pauseComputer();
     basicBot = false;
+    soloOwner = playerStore.scope;
+    usedUndo = counted = false;
     reviewedMoves = [];
     byId('mode-title').textContent = computer ? 'Level ' + computerLevel + ' · ≈' + levels[computerLevel - 1].elo : 'Local game';
     if (computer) playerNames[computer].value = levels[computerLevel - 1].casual ? 'Computer' : 'Stockfish';
@@ -247,6 +256,7 @@ byId('flip-btn').onclick = () => {
     drawBoard();
 };
 byId('undo-btn').onclick = () => {
+    usedUndo = true;
     pauseComputer();
     reviewedMoves = [];
     // In solo play return to the last position where the human chose a move.
@@ -362,6 +372,22 @@ function showResult() {
     byId('play-again').hidden = !!onlineRoom;
     byId('result-title').textContent = result.title;
     byId('result-detail').textContent = result.reason;
+    let note = '';
+    if (computer && !onlineRoom && !counted) {
+        counted = true;
+        if (!usedUndo && !basicBot && playerStore.scope === soloOwner) {
+            const score = result.reason === 'Resignation' ? 0 : game.isCheckmate() ? Number(game.turn() === computer) : .5;
+            playerStore.game(computerLevel, opposite(computer), score);
+            const stats = PlayerData.solo(playerStore.data, levels);
+            note = ratingText('Solo', stats.games.at(-1));
+        } else note = 'Unrated · ' + (usedUndo ? 'Takeback used' : basicBot ? 'Basic computer' : 'Player changed');
+    }
+    if (onlineRoom?.state.ratings && onlineRoom.color) {
+        note = ratingText('Multiplayer', onlineRoom.state.ratings[onlineRoom.color]);
+        syncPlayer();
+    }
+    byId('rating-result').hidden = !note;
+    byId('rating-result').textContent = note;
     byId('result').showModal();
 }
 
