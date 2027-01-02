@@ -213,3 +213,5 @@
     .lesson-tools { padding-top: 2px; }
     #exercise-label { margin-bottom: 3px; }
 }
+
+#preview-reply { margin-top: 10px; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }

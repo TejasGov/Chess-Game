@@ -5,26 +5,35 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Chess</title>
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="learning.css">
-    <link rel="stylesheet" href="review.css">
+    <link rel="stylesheet" href="learning.css?v=2">
+    <link rel="stylesheet" href="review.css?v=2">
+    <link rel="stylesheet" href="ladder.css">
+    <link rel="stylesheet" href="multiplayer.css">
     <link rel="icon" href="pieces/classic/wn.webp">
     <script defer src="vendor/chess/chess.js"></script>
     <script defer src="engine.js"></script>
-    <script defer src="stockfish.js"></script>
+    <script defer src="levels.js"></script>
+    <script defer src="stockfish.js?v=2"></script>
     <script defer src="piece-styles.js"></script>
-    <script defer src="script.js"></script>
-    <script defer src="review.js"></script>
+    <script defer src="script.js?v=3"></script>
+    <script defer src="review.js?v=2"></script>
     <script defer src="lessons.js"></script>
     <script defer src="advanced.js"></script>
+    <script defer src="positions.js"></script>
+    <script defer src="course.js"></script>
     <script defer src="repertoire.js"></script>
     <script defer src="mates.js"></script>
-    <script defer src="studies.js"></script>
-    <script defer src="learning.js"></script>
+    <script defer src="studies.js?v=2"></script>
+    <script defer src="ladder.js"></script>
+    <script defer src="drills.js?v=3"></script>
+    <script defer src="learning.js?v=2"></script>
+    <script defer src="multiplayer.js"></script>
     <script defer src="vendor/three/three.min.js"></script>
     <script defer src="cinematic.js"></script>
 </head>
 <body>
     <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <symbol id="network" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.3" ry="9.5"/><path d="M3 12h18M5 6.5q7 3 14 0M5 17.5q7-3 14 0"/></symbol>
         <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
         <symbol id="users" viewBox="0 0 24 24">
             <circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v1M16 5a3.3 3.3 0 0 1 0 6.4M18 14.5c2.7.6 4 2.4 4 5"/>
@@ -54,11 +63,40 @@
                 <div class="menu-actions">
                     <button id="resume" class="choice" hidden>Resume game<svg class="icon"><use href="#arrow"/></svg></button>
                     <button id="local" class="choice"><svg class="icon"><use href="#users"/></svg>Play locally<svg class="icon"><use href="#arrow"/></svg></button>
+                    <button id="online" class="choice"><svg class="icon"><use href="#network"/></svg>Multiplayer<svg class="icon"><use href="#arrow"/></svg></button>
                     <button id="computer" class="choice"><svg class="icon"><use href="#monitor"/></svg>Play vs computer<svg class="icon"><use href="#arrow"/></svg></button>
                     <button id="learn" class="choice"><svg class="icon"><use href="#book"/></svg>Learn chess<svg class="icon"><use href="#arrow"/></svg></button>
                     <button class="plain settings"><svg class="icon"><use href="#sliders"/></svg>Board settings</button>
                 </div>
             </section>
+            <form id="lobby" hidden>
+                <button type="button" class="plain" id="room-back"><svg class="icon back"><use href="#arrow"/></svg>Back</button>
+                <h2>Multiplayer</h2>
+                <div id="room-options" hidden>
+                    <fieldset>
+                        <legend>Room</legend>
+                        <div class="segments">
+                            <label><input type="radio" name="intent" value="create" checked>Create</label>
+                            <label><input type="radio" name="intent" value="join">Join</label>
+                            <label><input type="radio" name="intent" value="watch">Watch</label>
+                        </div>
+                    </fieldset>
+                    <label id="room-name-label">Your name<input id="room-name" maxlength="24" placeholder="Player" autocomplete="off"></label>
+                    <label id="room-code-label" hidden>Room code<input id="room-code" autocomplete="off" spellcheck="false" placeholder="Paste a code or invite link"></label>
+                    <fieldset id="room-side">
+                        <legend>Play as</legend>
+                        <div class="segments">
+                            <label><input type="radio" name="color" value="w" checked>White</label>
+                            <label><input type="radio" name="color" value="b">Black</label>
+                            <label><input type="radio" name="color" value="random">Random</label>
+                        </div>
+                    </fieldset>
+                    <p id="room-explainer"></p>
+                    <button class="choice primary" id="room-submit"><span>Create room</span><svg class="icon"><use href="#arrow"/></svg></button>
+                </div>
+                <p id="room-error" role="status"></p>
+                <a id="server-link" class="choice primary" href="http://127.0.0.1:8080/#multiplayer" hidden>Open multiplayer server<svg class="icon"><use href="#arrow"/></svg></a>
+            </form>
             <form id="setup" hidden>
                 <button type="button" class="plain" id="back"><svg class="icon back"><use href="#arrow"/></svg>Back</button>
                 <h2 id="setup-title">Local game</h2>
@@ -73,12 +111,12 @@
                             <label><input type="radio" name="side" value="random">Random</label>
                         </div>
                     </fieldset>
-                    <div class="strength">
-                        <label for="elo">Stockfish 19 Lite <output id="elo-value" for="elo">1500 Elo</output></label>
-                        <input type="range" id="elo" min="1320" max="3190" value="1500" step="10" aria-label="Computer Elo">
-                        <div><span>1320</span><span>3190</span></div>
-                        <small>Target rating · Actual strength varies by device.</small>
-                    </div>
+                    <fieldset class="strength">
+                        <legend>Difficulty</legend>
+                        <div id="levels"></div>
+                        <output id="level-summary"></output>
+                        <small id="level-note"></small>
+                    </fieldset>
                 </div>
                 <button class="choice primary">Start game<svg class="icon"><use href="#arrow"/></svg></button>
             </form>
@@ -113,6 +151,7 @@
                 <progress id="course-progress" aria-label="Path progress"></progress>
                 <button id="continue" class="action"></button>
             </section>
+            <section id="ladder" aria-label="Learning ladder" hidden></section>
             <section id="chapters" aria-label="Chapters"></section>
         </div>
     </main>
@@ -150,6 +189,7 @@
                     <div id="candidates" hidden></div>
                     <p id="notation" aria-label="Moves played" hidden></p>
                     <p id="feedback" role="status"></p>
+                    <button id="preview-reply" class="plain" hidden></button>
                 </div>
                 <button id="start-clock" class="action" hidden>Start timer</button>
                 <button id="untimed" class="plain" hidden>Practice without timer</button>
@@ -175,6 +215,7 @@
                     <span class="mistake">Mistakes</span><span id="w-Mistake">0</span><span id="b-Mistake">0</span>
                     <span class="blunder">Blunders</span><span id="w-Blunder">0</span><span id="b-Blunder">0</span>
                 </div>
+                <button class="action" id="practice-blunders" hidden>Practice blunders</button>
                 <div id="review-detail" hidden>
                     <div class="review-heading"><h2 id="played-move"></h2><strong id="move-grade"></strong></div>
                     <p id="eval-change"></p>
@@ -201,6 +242,12 @@
             </aside>
             <aside id="game-panel" aria-label="Game details">
                 <div class="status"><span class="turn-dot"></span><h2 id="message" role="status">White to move</h2><button class="plain" id="resign" hidden>Resign</button></div>
+                <div id="room-panel" hidden>
+                    <div><span id="room-role"></span><button id="copy-room" class="plain">Copy invite</button></div>
+                    <strong id="room-id"></strong>
+                    <p id="connection" role="status"></p>
+                    <input id="manual-invite" aria-label="Invite link" readonly hidden>
+                </div>
                 <div id="bot-error" hidden>
                     <p>Stockfish couldn’t respond. Retry or switch to the basic computer for this game.</p>
                     <button class="plain" id="retry-bot">Retry</button>
@@ -221,6 +268,7 @@
                     <button class="plain" id="flip-btn"><svg class="icon"><use href="#flip"/></svg>Flip board</button>
                 </div>
                 <button class="action" id="new-game-btn"><svg class="icon"><use href="#restart"/></svg>New game</button>
+                <button class="action" id="download-game" hidden>Download PGN</button>
                 <button class="action" id="review-game" hidden>Review game</button>
             </aside>
         </div>
@@ -259,7 +307,7 @@
     </dialog>
     <dialog id="resign-game" aria-labelledby="resign-title">
         <h2 id="resign-title">Resign this game?</h2>
-        <p>The computer wins. You can still review your moves.</p>
+        <p id="resign-detail">The computer wins. You can still review your moves.</p>
         <button class="action" id="confirm-resign">Resign and finish</button>
         <button class="plain cancel">Cancel</button>
     </dialog>

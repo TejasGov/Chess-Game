@@ -44,7 +44,19 @@ function lessonStart(lesson) {
     return firstUnfinished(lesson) || activeMode.steps.find(step => step.lesson === lesson);
 }
 
+const revisit = new Set(preference('revisit', '').split(',').filter(Boolean));
+let reviewQueue;
+
+function queueForReview() {
+    if (practice.rematch || activeMode.id !== 'path') return;
+    practice.assisted = true;
+    revisit.add(practice.step.key);
+    remember('revisit', [...revisit].join(','));
+}
+
 function showPath() {
+    cancelPreview();
+    reviewQueue = null;
     stopClock();
     game = matchGame;
     practice = null;
@@ -78,6 +90,14 @@ function showPath() {
     resume.onclick = () => openExercise(next || steps[0]);
     const chapters = byId('chapters');
     chapters.replaceChildren();
+    pathScreen.classList.toggle('ladder-mode', isPath);
+    chapters.hidden = isPath;
+    byId('ladder').hidden = !isPath;
+    if (isPath) {
+        renderLadder(next);
+        window.scrollTo(0, 0);
+        return;
+    }
     for (const chapter of activeMode.chapters) {
         const group = document.createElement('details');
         group.open = chapter.lessons.includes(next?.lesson || lessons.at(-1));
@@ -122,7 +142,7 @@ function setLessonView(active) {
 }
 
 byId('learn').onclick = showPath;
-byId('to-path').onclick = showPath;
+byId('to-path').onclick = () => practice?.rematch ? leaveRematch() : showPath();
 byId('path-menu').onclick = () => {
     pathScreen.hidden = true;
     setLessonView(false);
@@ -130,31 +150,37 @@ byId('path-menu').onclick = () => {
 };
 
 function giveFeedback(text, type = '') {
+    byId('preview-reply').hidden = true;
     const feedback = byId('feedback');
     feedback.textContent = text;
     feedback.className = type;
 }
 
 function openExercise(step) {
+    cancelPreview();
     stopClock();
     const { lesson, exercise, index } = step;
     const study = lesson.family ? startStudy(activeMode.id, exercise, guided) : null;
     game = study ? study.position : lessonPosition(exercise);
+    const reply = exercise.setupMove ? game.move(coordinateMove(exercise.setupMove)) : study?.reply;
     practice = {
-        step, task: study?.task || exercise, side: game.turn(), reply: study?.reply,
+        step, task: study?.task || exercise, side: game.turn(), reply,
         solved: null, suggestion: null, hinted: false
     };
     selected = null;
     targets = [];
-    if (!activeMode.completed.has(step.key)) {
+    if (!reviewQueue && !activeMode.completed.has(step.key)) {
         activeMode.bookmark = step.key;
         remember(activeMode.storageKey, step.key);
     }
     pathScreen.hidden = true;
     setLessonView(true);
     match.hidden = false;
+    const chapter = activeMode.chapters.find(group => group.lessons.includes(lesson));
+    if (!study && !reviewQueue) chosenStage = chapter.stage;
     byId('lesson-chapter').textContent = study ? (guided ? 'Guided practice' : 'Recall practice')
-        : course.find(chapter => chapter.lessons.includes(lesson)).title;
+        : reviewQueue ? 'Review · ' + (reviewQueue.indexOf(step) + 1) + ' of ' + reviewQueue.length
+        : 'Stage ' + chapter.stage + ' · ' + chapter.title;
     byId('lesson-title').textContent = lesson.family || lesson.title;
     byId('variation').hidden = !study;
     byId('variation').textContent = study ? lesson.title : '';
@@ -169,10 +195,30 @@ function openExercise(step) {
     giveFeedback('');
     byId('candidates').hidden = true;
     if (study) renderStudy();
+    if (exercise.puzzle) renderChallenge();
     if (exercise.mistake) presentCandidates(exercise);
     if (lesson.seconds) prepareClock(lesson.seconds);
     drawBoard();
     window.scrollTo(0, 0);
+}
+
+function renderChallenge() {
+    const { task, step, solved } = practice;
+    const { exercise, lesson, index } = step;
+    byId('exercise-label').textContent = 'Position ' + (index + 1) + ' of ' + lesson.exercises.length +
+        (solved ? ' · Solved' : ' · ' + colors[game.turn()] + ' to move');
+    byId('goal').textContent = solved ? (game.isCheckmate() ? 'Checkmate' : 'Line complete')
+        : task.goal;
+    byId('notation').hidden = false;
+    byId('notation').textContent = moveNotation();
+}
+
+function moveNotation() {
+    return game.history({ verbose: true }).map((move, i) => {
+        const number = move.before.split(' ')[5];
+        const prefix = move.color === 'w' ? number + '. ' : i === 0 ? number + '… ' : '';
+        return prefix + move.san;
+    }).join(' ');
 }
 
 function renderStudy() {
@@ -182,17 +228,14 @@ function renderStudy() {
         : colors[side] + ' to move · ' + task.number + ' of ' + total;
     byId('goal').textContent = solved ? (game.isCheckmate() ? 'Checkmate' : 'Variation complete') : task.goal;
     const notation = byId('notation');
-    notation.textContent = game.history({ verbose: true }).map((move, i) => {
-        const number = move.before.split(' ')[5];
-        const prefix = move.color === 'w' ? number + '. ' : i === 0 ? number + '… ' : '';
-        return prefix + move.san;
-    }).join(' ');
+    notation.textContent = moveNotation();
     notation.hidden = !notation.textContent;
     practice.hinted = guided;
     byId('hint').textContent = guided ? 'Show move' : 'Get a hint';
 }
 
 function explainIllegalMove(name) {
+    if (selected) queueForReview();
     if (practice.deadline) {
         practice.missed = true;
         giveFeedback('Illegal move. Try again.', 'retry');
@@ -205,7 +248,7 @@ function explainIllegalMove(name) {
     const piece = pieces[game.get(selected).type];
     const message = game.isCheck() ? 'Your king must be safe after this move.'
         : 'The ' + piece + ' on ' + selected + ' cannot legally move to ' + name + '.';
-    giveFeedback(practice.step.lesson.family ? message : message + ' ' + practice.task.hint, 'retry');
+    giveFeedback(practice.rematch || practice.step.lesson.family ? message : message + ' ' + practice.task.hint, 'retry');
 }
 
 function attemptExercise(move) {
@@ -215,6 +258,7 @@ function attemptExercise(move) {
     const { completed, steps } = activeMode;
     select(null);
     if (!matchesGoal(exercise, move)) {
+        queueForReview();
         if (practice.deadline) {
             practice.missed = true;
             giveFeedback('Try again. The clock is still running.', 'retry');
@@ -240,7 +284,12 @@ function attemptExercise(move) {
         } else if (move.captured && lesson.id === 'defense') {
             reason = 'The opponent can recapture on ' + move.to + '.';
         }
-        giveFeedback(lesson.family && guided ? reason : reason + ' ' + exercise.hint, 'retry');
+        if (step.exercise.puzzle) {
+            giveFeedback(exercise.answer === '#' ? reason : move.san + ' differs from the puzzle line. Try another move.', 'retry');
+            offerReply(move);
+        } else {
+            giveFeedback(lesson.family && guided ? reason : reason + ' ' + exercise.hint, 'retry');
+        }
         return;
     }
     practice.suggestion = null;
@@ -252,6 +301,7 @@ function attemptExercise(move) {
         byId('hint').textContent = 'Get a hint';
         byId('goal').textContent = exercise.follow.goal;
         if (lesson.family) renderStudy();
+        if (step.exercise.puzzle) renderChallenge();
         giveFeedback(lesson.family ? '' : 'You played ' + played.san + '. ' + colors[practice.reply.color] + ' replied ' + practice.reply.san + '.');
         drawBoard();
         return;
@@ -260,13 +310,18 @@ function attemptExercise(move) {
     if (practice.deadline) finishClock();
     const counts = !lesson.seconds || !practice.untimed;
     if (counts) {
+        if (!practice.assisted && revisit.delete(step.key)) remember('revisit', [...revisit].join(','));
         completed.add(step.key);
         remember('solved-' + step.key, 'yes');
     }
     drawBoard();
     byId('exercise-label').textContent = 'Solved · ' + (step.index + 1) + ' of ' + lesson.exercises.length;
     if (lesson.family) renderStudy();
-    giveFeedback('Correct. ' + exercise.explanation + (counts ? '' : ' Beat the clock to earn timed credit.'), 'success');
+    if (step.exercise.puzzle) renderChallenge();
+    const explanation = step.exercise.puzzle ? explainLine(game, step.exercise) : exercise.explanation;
+    const note = !counts ? ' Beat the clock to earn timed credit.'
+        : practice.assisted ? ' Saved for another try without help.' : reviewQueue ? ' Cleared from review.' : '';
+    giveFeedback('Correct. ' + explanation + note, 'success');
     byId('hint').hidden = true;
     if (!counts) {
         byId('start-clock').hidden = false;
@@ -274,22 +329,55 @@ function attemptExercise(move) {
         byId('start-clock').onclick = () => openExercise(step);
         return;
     }
-    const next = steps[steps.indexOf(step) + 1];
     const advance = byId('advance');
     advance.hidden = false;
+    if (reviewQueue) {
+        const next = reviewQueue[reviewQueue.indexOf(step) + 1];
+        advance.textContent = next ? 'Next review' : 'View progress';
+        advance.onclick = () => next ? openExercise(next) : showPath();
+        advance.scrollIntoView({ block: 'nearest' });
+        return;
+    }
+    const next = steps[steps.indexOf(step) + 1];
     advance.textContent = next ? (next.lesson === lesson ? 'Next exercise' : 'Next lesson · ' + next.lesson.title) : 'View progress';
     if (lesson.family && next) advance.textContent = next.lesson.family === lesson.family
         ? 'Next scenario' : 'Next · ' + next.lesson.family;
     advance.onclick = () => next ? openExercise(next) : showPath();
+    let bookmark = next?.key || '';
+    if (lesson.checkpoint && next?.lesson !== lesson) {
+        const stage = ladder[chosenStage - 1];
+        const pending = stage.lessons.map(firstUnfinished).find(Boolean);
+        const finished = !pending;
+        if (pending) bookmark = pending.key;
+        const checkpoint = steps.filter(item => item.lesson === lesson);
+        const clean = checkpoint.filter(item => completed.has(item.key) && !revisit.has(item.key)).length;
+        byId('exercise-label').textContent = 'Checkpoint · ' + clean + ' of ' + checkpoint.length + ' solved unaided';
+        const misses = steps.filter(item => stage.lessons.includes(item.lesson) && revisit.has(item.key));
+        if (misses.length) {
+            const reviewButton = byId('preview-reply');
+            reviewButton.hidden = false;
+            reviewButton.textContent = 'Review stage misses · ' + misses.length;
+            reviewButton.onclick = () => {
+                reviewQueue = misses;
+                openExercise(misses[0]);
+            };
+        }
+        advance.textContent = finished && next ? 'Continue to stage ' + (chosenStage + 1) : 'View progress';
+        advance.onclick = () => {
+            if (finished && next) chosenStage++;
+            showPath();
+        };
+    }
     if (activeMode.bookmark === step.key) {
-        activeMode.bookmark = next?.key || '';
+        activeMode.bookmark = bookmark;
         remember(activeMode.storageKey, activeMode.bookmark);
     }
     advance.scrollIntoView({ block: 'nearest' });
 }
 
-byId('retry').onclick = () => openExercise(practice.step);
+byId('retry').onclick = () => practice.rematch ? openRematch(practice.rematch) : openExercise(practice.step);
 byId('hint').onclick = () => {
+    queueForReview();
     const exercise = practice.task;
     if (!practice.hinted) {
         giveFeedback(exercise.hint);
@@ -319,6 +407,7 @@ function presentCandidates(exercise) {
         button.append(imageFor(move.color, move.piece), move.from + ' → ' + move.to + (move.promotion ? '=Q' : ''));
         button.onclick = () => {
             if (san !== exercise.mistake) {
+                queueForReview();
                 giveFeedback(san + ' avoids the immediate threat. Compare the opponent’s strongest reply to the other move.', 'retry');
                 return;
             }
@@ -392,6 +481,7 @@ function updateClock() {
     clearInterval(clockInterval);
     practice.blocked = true;
     practice.expired = true;
+    queueForReview();
     select(null);
     if (byId('promotion').open) byId('promotion').close();
     byId('start-clock').hidden = false;

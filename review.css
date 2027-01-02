@@ -1,14 +1,24 @@
 /* Opponent setup */
 .strength { color: #ede2d3; font-size: 14px; }
-.strength label, .strength div, .review-heading, .analysis-status, .review-nav {
+.review-heading, .analysis-status, .review-nav {
     display: flex;
     align-items: center;
     justify-content: space-between;
 }
-.strength output { color: var(--gold); font-weight: 700; font-size: 17px; }
-#elo { display: block; width: 100%; margin: 7px 0 0; height: 28px; accent-color: var(--gold); cursor: pointer; }
-.strength div { font-size: 12px; }
-.strength small { display: block; margin-top: 6px; color: #d7cbbb; }
+.strength output { display: block; color: var(--gold); font-weight: 650; font-size: 16px; }
+#levels { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 8px 0 10px; }
+#levels label { position: relative; cursor: pointer; padding: 9px 0; text-align: center; border: 1px solid #ead7b663; background: #181512c9; border-radius: 6px; font-weight: 650; }
+#levels label:has(:focus-visible) { outline: 2px solid var(--gold); outline-offset: 2px; }
+#levels label:has(:checked) { color: #241a11; background: var(--gold); }
+#levels input { position: absolute; inset: 0; opacity: 0; margin: 0; width: 100%; cursor: pointer; }
+.strength small { display: block; margin-top: 4px; color: #d7cbbb; line-height: 1.4; }
+#practice-blunders { margin-top: 12px; min-height: 40px; }
+@media (max-height: 670px) {
+    #levels label { padding: 6px 0; }
+    #menu:has(#setup:not([hidden])) { padding-block: 14px; }
+    #setup h2, #setup fieldset { margin-bottom: 12px; }
+    #setup .choice { margin-top: 12px; }
+}
 #resign { min-height: 30px; margin-left: auto; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
 #game-panel:has(#resign:not([hidden])) .status { gap: 8px; }
 #game-panel:has(#resign:not([hidden])) #message { font-size: clamp(15px, 1.42vw, 19px); }

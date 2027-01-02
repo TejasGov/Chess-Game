@@ -86,6 +86,7 @@ async function openReview() {
     if (!result || !moves.length) return;
     if (byId('result').open) byId('result').close();
     reviewMode(true);
+    byId('practice-blunders').hidden = true;
     const state = review = { position: matchGame, highlight: moves.at(-1), index: 0, interacted: false };
     byId('analysis-error').hidden = true;
     byId('review-detail').hidden = true;
@@ -119,7 +120,9 @@ async function openReview() {
             session.stop();
         }
     }
-    if (review !== state || state.interacted) return;
+    if (review !== state) return;
+    prepareBlunders();
+    if (state.interacted) return;
     // Jump to a teachable moment once, unless the player is already browsing.
     const firstBlunder = reviewedMoves.findIndex(entry => entry.label === 'Blunder');
     const firstMistake = reviewedMoves.findIndex(entry => entry.label === 'Mistake');

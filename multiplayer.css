@@ -1,0 +1,45 @@
+#lobby h2 { font-size: clamp(28px, 2.3vw, 38px); letter-spacing: -.025em; margin: 12px 0 24px; }
+#room-options > label, #room-options fieldset { display: block; margin-bottom: 18px; }
+#room-options > label, #room-options legend { font-size: 14px; color: #ede2d3; font-weight: 500; }
+#room-options > label input {
+    display: block; width: 100%; margin-top: 7px; padding: 13px 16px;
+    background: #181512c9; border: 1px solid #ead7b663; border-radius: 7px;
+    font-size: 16px; color: #fff8ec;
+}
+#room-options input::placeholder { color: #c5beb5; }
+#lobby p { color: #d7cbbb; line-height: 1.55; font-size: 14px; }
+#room-error:not(:empty) { margin-top: 14px; color: #ffd594; }
+#lobby .choice { margin-top: 18px; text-decoration: none; }
+#room-panel {
+    border-top: 1px solid var(--line); grid-column: 1/-1; padding: 9px 0 12px; color: var(--muted);
+    font-size: 13px;
+}
+#room-panel > div { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
+#room-panel button { min-height: 30px; color: var(--accent); font-size: 13px; }
+#room-panel button:hover { text-decoration: underline; }
+#room-id { color: var(--ink); font-size: 16px; font-weight: 650; letter-spacing: .08em; font-variant-numeric: tabular-nums; user-select: all; }
+#connection:not(:empty) { margin-top: 5px; }
+#manual-invite { width: 100%; border: 1px solid var(--line); padding: 6px; margin-top: 6px; border-radius: 5px; }
+#game-panel:has(#room-panel:not([hidden])) .status { padding-bottom: 12px; }
+#game-panel:has(#room-panel:not([hidden])) .controls button { border: 0; }
+#game-panel:has(#room-panel:not([hidden])) section { padding-block: 12px; }
+#download-game { color: var(--accent); background: var(--soft); font-size: 14px; min-height: 40px; }
+@media (max-height: 800px) {
+    #home h1 { margin-bottom: 22px; }
+    .menu-actions { gap: 10px; }
+    .menu-actions .choice { min-height: 54px; }
+    #menu { padding-block: 24px; }
+}
+@media (max-width: 760px), (max-width: 940px) and (orientation: portrait) {
+    #room-panel { padding: 6px 0 8px; }
+    #download-game { grid-column: 2; }
+    #room-id { font-size: 14px; }
+    #room-panel:has(#connection:empty) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+    #room-panel:has(#connection:empty) > div { gap: 12px; }
+}
+@media (max-height: 600px) {
+    #lobby h2 { margin: 4px 0 12px; }
+    #room-options > label, #room-options fieldset { margin-bottom: 10px; }
+    #lobby .choice { min-height: 46px; margin-top: 12px; }
+    #room-options .segments label, #room-options > label input { padding-block: 7px; }
+}

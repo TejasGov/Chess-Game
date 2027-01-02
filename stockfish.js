@@ -51,11 +51,12 @@ class StockfishSession {
         await this.waitFor('isready', line => line === 'readyok' ? true : undefined);
     }
 
-    async search(history) {
+    async search(history, fen = null) {
         if (this.closed) throw new Error('Session closed');
         if (!this.worker) await this.connect();
         // Preserve castling rights, en passant and repetitions by sending the game history.
-        this.worker.postMessage('position startpos' + (history.length ? ' moves ' + history.join(' ') : ''));
+        const initial = fen ? 'fen ' + fen : 'startpos';
+        this.worker.postMessage('position ' + initial + (history.length ? ' moves ' + history.join(' ') : ''));
         let info;
         const command = this.elo === null ? 'go depth 12 movetime 700' : 'go movetime 800';
         const answer = await this.waitFor(command, line => {

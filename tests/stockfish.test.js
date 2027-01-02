@@ -108,3 +108,13 @@ test('repetition is a terminal draw, including when the repeated FEN alone looks
     assert.equal(entries.length, 8);
     assert.equal(entries.at(-1).after.value, 0);
 });
+
+test('a puzzle preview searches the supplied position and finds the mating reply', async t => {
+    const session = new StockfishSession();
+    t.after(() => session.stop());
+    const board = new Chess();
+    for (const san of ['g4', 'e5', 'f3']) board.move(san);
+    const answer = await session.search([], board.fen());
+    assert.ok(session.worker.commands.includes('position fen ' + board.fen()));
+    assert.equal(board.move(coordinateMove(answer.best)).san, 'Qh4#');
+});

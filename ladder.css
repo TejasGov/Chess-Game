@@ -1,0 +1,111 @@
+.ladder-mode .course-layout { display: block; max-width: 1130px; padding: clamp(18px, 3.5vh, 40px) 4vw; }
+.ladder-mode .overview { display: none; }
+.ladder-top, .units, .landings button span, .stage-lessons button { display: flex; align-items: center; }
+.ladder-top { gap: 24px; flex-wrap: wrap; margin-bottom: 20px; }
+.ladder-top h2 { font-size: clamp(26px, 3vw, 34px); line-height: 1.2; letter-spacing: -.04em; }
+.overall { font-size: 13px; font-weight: 550; color: var(--muted); }
+.overall progress {
+    display: block; width: 190px; height: 5px; border: none; border-radius: 4px;
+    background: var(--line); accent-color: var(--accent); margin-top: 5px; overflow: hidden;
+}
+.overall progress::-webkit-progress-bar { background: var(--line); }
+.overall progress::-webkit-progress-value { background: var(--accent); }
+#review-misses { margin-left: auto; border: 1px solid var(--line); border-radius: 7px; padding: 0 12px; color: var(--accent); }
+#review-misses:disabled { opacity: 1; color: var(--muted); }
+#review-misses:enabled { background: var(--surface); border-color: var(--accent); }
+#review-misses:enabled:hover { background: var(--soft); }
+.units, .syllabus, .trail { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.units { padding: 5px; gap: 4px; margin-bottom: 20px; }
+.units button {
+    flex: 1; display: flex; justify-content: center; align-items: center; gap: 9px; min-height: 44px;
+    color: var(--muted); font-size: 14px; border-radius: 8px;
+}
+.units button span, .stage-lessons button span {
+    display: grid; place-items: center; width: 23px; height: 23px; border-radius: 50%;
+    font-size: 12px; border: 1px solid var(--line); flex-shrink: 0;
+}
+.units button:hover, .stage-lessons button:hover { background: var(--soft); }
+.units button[aria-current] { background: var(--accent); color: var(--on-accent); }
+.units [aria-current] span { border-color: currentColor; }
+.ladder-layout { display: grid; grid-template-columns: 1.08fr 1fr; align-items: start; gap: 20px; }
+.trail {
+    --stone-start: #fff7e7; --stone-end: #cab59b; --riser: #937a62; --edge: #bda588;
+    --tile: url(#stone);
+    position: relative; isolation: isolate;
+    background: radial-gradient(circle, color-mix(in srgb, var(--accent) 11%, transparent) 1px, transparent 1px) center / 16px 16px,
+        linear-gradient(120deg, var(--soft), var(--surface));
+    min-height: 458px; align-self: stretch;
+}
+.dark .trail { --stone-start: #b4cde5; --stone-end: #6784a2; --riser: #354f70; --edge: #4c6b8c; }
+.scenery {
+    position: absolute; top: 50%; transform: translateY(-50%); left: 1.8%; width: 45%;
+    max-width: 236px; aspect-ratio: 218/420; pointer-events: none;
+}
+.stair-art { width: 100%; height: 100%; filter: drop-shadow(0 9px 6px #1a161329); }
+.stair-art .gold { --tile: url(#brass); --riser: #996034; --edge: #c38948; }
+.scenery img {
+    position: absolute; width: 35%; left: 24.77%; top: 20.5%;
+    transform: translate(-50%, -90%); filter: drop-shadow(1px 3px 2px #21191050);
+}
+.scenery img:nth-of-type(2) { left: 75.23%; top: 53.83%; }
+.scenery img:nth-of-type(3) { top: 87.16%; }
+.landings { position: absolute; inset: 50% 0 auto; transform: translateY(-50%); height: min(100%, 454px); display: grid; grid-template-rows: repeat(3, 1fr); }
+.landings button { width: 100%; text-align: left; padding: 0 4% 0 49%; position: relative; }
+.landings button > span {
+    flex-direction: column; align-items: flex-start; gap: 3px; padding: 14px 24px 14px 16px;
+    border: 1px solid transparent; border-radius: 10px; font-size: 13px; color: var(--muted);
+}
+.landings button:hover > span { background: var(--surface); border-color: var(--line); }
+.landings button[aria-pressed=true] > span { background: var(--surface); border-color: var(--accent); box-shadow: 0 3px 9px #1d180a0a; }
+.landings strong { color: var(--ink); font-size: clamp(16px, 1.6vw, 19px); line-height: 1.25; letter-spacing: -.02em; }
+.landings small, .stage-intro small { color: var(--accent); text-transform: uppercase; font-size: 11px; letter-spacing: .12em; font-weight: 700; }
+.landings .icon { position: absolute; right: 6%; top: 50%; transform: translateY(-50%); color: var(--accent); visibility: hidden; }
+.landings :is([aria-pressed=true], button:hover) .icon { visibility: visible; }
+.syllabus { overflow: hidden; }
+.stage-intro { padding: 19px 22px; }
+.stage-intro h3 { font-size: 24px; letter-spacing: -.03em; margin: 3px 0; }
+.stage-intro p { font-size: 14px; line-height: 1.55; color: var(--muted); }
+#stage-start { margin-top: 16px; min-height: 43px; }
+.stage-lessons button {
+    width: 100%; gap: 12px; padding: 12px 22px; border-top: 1px solid var(--line);
+    text-align: left; font-size: 14px; font-weight: 550;
+}
+.stage-lessons button span, .stage-lessons small { color: var(--muted); }
+.stage-lessons small { margin-left: auto; white-space: nowrap; font-size: 13px; font-weight: 500; }
+.stage-lessons .icon { width: 16px; color: var(--muted); }
+.stage-lessons :is([aria-current], .passed) span { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.stage-lessons .checkpoint { font-weight: 700; color: var(--accent); }
+.puzzle-credit { text-align: right; margin-top: 16px; font-size: 12px; color: var(--muted); }
+.puzzle-credit a { color: inherit; }
+@media (max-width: 940px) {
+    .ladder-mode .course-layout { padding: 16px 12px; }
+    .units button { font-size: 13px; gap: 5px; }
+    .ladder-layout { gap: 12px; }
+    .stage-lessons button { padding-inline: 14px; gap: 8px; }
+    .landings button > span { padding-left: 10px; }
+    .landings { height: min(100%, 40vw); }
+}
+@media (max-width: 760px) {
+    .ladder-mode .course-layout { max-width: 555px; }
+    .ladder-top { gap: 12px; margin-bottom: 14px; }
+    .overall { order: 3; display: flex; align-items: center; gap: 12px; width: 100%; }
+    .overall progress { flex: 1; margin: 0; }
+    #review-misses { min-height: 36px; font-size: 12px; padding-inline: 8px; }
+    .units { margin-bottom: 12px; gap: 0; padding: 3px; }
+    .units button { flex-direction: column; font-size: clamp(9px, 2.65vw, 12px); min-height: 60px; letter-spacing: -.025em; }
+    .ladder-layout { grid-template-columns: 1fr; }
+    .trail { min-height: clamp(320px, 86vw, 455px); }
+    .landings { height: 100%; }
+    .landings button > span { padding-block: 9px; }
+    .scenery { width: 43%; }
+    .syllabus { scroll-margin-top: 12px; }
+    .stage-intro { padding: 15px; }
+    .landings .icon { width: 16px; }
+}
+@media (max-width: 365px) {
+    .ladder-top h2 { font-size: 21px; }
+    .units button { font-size: 8.5px; }
+    .landings strong { font-size: 14px; }
+    .landings button > span { font-size: 12px; padding-right: 14px; }
+    .landings .icon { display: none; }
+}

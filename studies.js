@@ -19,7 +19,7 @@ const curricula = {
     path: {
         title: 'Learning path',
         description: 'Build from piece movement to tactics, endgames and timed challenges.',
-        chapters: course
+        chapters: ladder
     },
     openings: {
         title: 'Openings',

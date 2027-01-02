@@ -16,7 +16,8 @@ let practice = null;
 let hasMatch = false;
 const moves = [];
 let computer = null;
-let computerElo;
+let onlineRoom = null;
+let computerLevel;
 let botSession = null;
 let basicBot = false;
 let review = null;
@@ -124,14 +125,26 @@ document.querySelectorAll('dialog .cancel').forEach(button => {
     button.onclick = () => button.closest('dialog').close();
 });
 
-const rating = byId('elo');
-rating.value = preference('elo', '1500');
-function showRating() {
-    byId('elo-value').textContent = rating.value + ' Elo';
-    rating.setAttribute('aria-valuetext', rating.value + ' Elo');
+const defaultLevel = startingLevel(preference('level', ''), preference('elo', ''));
+function showLevel(level) {
+    byId('level-summary').textContent = level.name + ' · ≈' + level.elo + ' Elo';
+    byId('level-note').textContent = level.casual
+        ? 'Simulated strength. Expect missed tactics and loose pieces.'
+        : 'Stockfish 19 Lite · Strength varies by device.';
 }
-rating.oninput = showRating;
-showRating();
+levels.forEach((level, index) => {
+    const label = document.createElement('label');
+    const radio = document.createElement('input');
+    radio.name = 'level';
+    radio.type = 'radio';
+    radio.value = String(index + 1);
+    radio.checked = index === defaultLevel;
+    radio.setAttribute('aria-label', 'Level ' + radio.value + ', ' + level.name);
+    radio.onchange = () => showLevel(level);
+    label.append(radio, radio.value);
+    byId('levels').append(label);
+});
+showLevel(levels[defaultLevel]);
 
 function showSetup(versusComputer) {
     home.hidden = true;
@@ -146,6 +159,8 @@ function showSetup(versusComputer) {
 function showHome() {
     pauseComputer();
     match.hidden = true;
+    pauseRoom();
+    byId('lobby').hidden = true;
     home.hidden = false;
     setup.hidden = true;
     byId('resume').hidden = !hasMatch;
@@ -162,12 +177,13 @@ byId('menu-btn').onclick = showHome;
 byId('resume').onclick = showMatch;
 setup.onsubmit = event => {
     event.preventDefault();
+    detachRoom();
     const versusComputer = !byId('bot-options').hidden;
     let side = setup.elements.side.value;
     if (side === 'random') side = Math.random() < .5 ? 'w' : 'b';
     computer = versusComputer ? opposite(side) : null;
-    computerElo = Number(rating.value);
-    if (versusComputer) remember('elo', rating.value);
+    computerLevel = Number(setup.elements.level.value);
+    if (versusComputer) remember('level', computerLevel);
     const human = versusComputer ? side : 'w';
     playerNames[human].value = byId('first-name').value.trim() || 'Player 1';
     playerNames[opposite(human)].value = versusComputer ? 'Computer' : byId('second-name').value.trim() || 'Player 2';
@@ -192,6 +208,7 @@ function showMatch() {
     match.hidden = false;
     window.scrollTo(0, 0);
     renderMatch();
+    if (onlineRoom) resumeRoom();
 }
 
 function resetGame() {
@@ -199,8 +216,8 @@ function resetGame() {
     pauseComputer();
     basicBot = false;
     reviewedMoves = [];
-    byId('mode-title').textContent = computer ? 'Stockfish · ' + computerElo : 'Local game';
-    if (computer) playerNames[computer].value = 'Stockfish';
+    byId('mode-title').textContent = computer ? 'Level ' + computerLevel + ' · ≈' + levels[computerLevel - 1].elo : 'Local game';
+    if (computer) playerNames[computer].value = levels[computerLevel - 1].casual ? 'Computer' : 'Stockfish';
     game.reset();
     moves.length = 0;
     result = null;
@@ -255,8 +272,8 @@ function scheduleComputer() {
     clearTimeout(botTimer);
     if (!computerTurn()) return;
     byId('bot-error').hidden = true;
-    byId('message').textContent = (basicBot ? 'Computer' : 'Stockfish') + ' thinking…';
-    botTimer = setTimeout(playComputer, basicBot ? 420 : 80);
+    byId('message').textContent = playerNames[computer].value + ' thinking…';
+    botTimer = setTimeout(playComputer, basicBot || levels[computerLevel - 1].casual ? 480 : 80);
 }
 
 async function playComputer() {
@@ -266,7 +283,10 @@ async function playComputer() {
         if (move) commit(move);
         return;
     }
-    const session = botSession ??= new StockfishSession(computerElo);
+    const level = levels[computerLevel - 1];
+    const simpleMove = beginnerMove(game, level);
+    if (simpleMove) return commit(simpleMove);
+    const session = botSession ??= new StockfishSession(Math.max(1320, level.elo));
     const position = game.fen();
     let move;
     try {
@@ -293,11 +313,13 @@ byId('basic-bot').onclick = () => {
 };
 byId('resign').onclick = () => {
     pauseComputer();
+    byId('resign-detail').textContent = onlineRoom ? 'Your opponent will win this game.' : 'The computer wins. You can still review your moves.';
     byId('resign-game').showModal();
 };
 byId('resign-game').onclose = scheduleComputer;
 byId('confirm-resign').onclick = () => {
     byId('resign-game').close();
+    if (onlineRoom) return sendRoomAction('resign');
     result = { title: playerNames[computer].value + ' wins', reason: 'Resignation' };
     renderMatch();
     showResult();
@@ -325,7 +347,9 @@ function gameResult() {
 }
 
 function commit(move) {
+    if (practice?.rematch) return attemptRematch(move);
     if (practice) return attemptExercise(move);
+    if (onlineRoom) return sendRoomAction('move', move.lan);
     moves.push(game.move(move));
     result = gameResult();
     renderMatch();
@@ -334,6 +358,8 @@ function commit(move) {
 
 function showResult() {
     pauseComputer();
+    byId('analyze').hidden = !moves.length;
+    byId('play-again').hidden = !!onlineRoom;
     byId('result-title').textContent = result.title;
     byId('result-detail').textContent = result.reason;
     byId('result').showModal();
@@ -354,6 +380,7 @@ function renderMatch() {
     document.querySelector('.turn-dot').hidden = !!result;
     byId('undo-btn').disabled = moves.length === 0 || (computer === 'w' && moves.length === 1);
     drawHistory();
+    renderRoom();
     scheduleComputer();
 }
 
@@ -389,6 +416,7 @@ function drawHistory() {
 
 function canPlay() {
     if (practice) return !practice.solved && !practice.blocked && !match.hidden;
+    if (onlineRoom) return !match.hidden && !review && roomCanMove();
     return !result && !match.hidden && game.turn() !== computer;
 }
 
@@ -400,8 +428,8 @@ function drawBoard() {
         board.after(previousTop);
     }
     // Keep buttons mounted so focus and pointer capture survive piece moves.
-    const position = review ? review.position : game;
-    const last = review ? review.highlight : practice ? practice.solved || practice.reply : moves.at(-1);
+    const position = review?.position || practice?.preview?.position || game;
+    const last = review ? review.highlight : practice ? practice.preview?.last || practice.solved || practice.reply : moves.at(-1);
     const reversed = practice ? practice.side === 'b' : flipped;
     const checked = position.isCheck();
     const showCoords = byId('coords').checked;
